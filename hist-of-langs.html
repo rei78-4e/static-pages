@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{} と |> が出会うまで｜モダンFP風構文の年表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #E9EDF1; --surface: #F7F9FB; --ink: #17202B; --muted: #576373; --rule: #C3CBD5;
+  --band: rgba(23,32,43,.04);
+  --fp: #3555A6; --syn: #A9760F; --pipe: #13807A; --int: #A3336F;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171E; --surface: #1B222B; --ink: #E4E9EF; --muted: #95A1B0; --rule: #2F3946;
+    --band: rgba(255,255,255,.03);
+    --fp: #85A2EE; --syn: #E2B04C; --pipe: #4FC4BA; --int: #E57DB2;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171E; --surface: #1B222B; --ink: #E4E9EF; --muted: #95A1B0; --rule: #2F3946;
+  --band: rgba(255,255,255,.03);
+  --fp: #85A2EE; --syn: #E2B04C; --pipe: #4FC4BA; --int: #E57DB2;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif;
+  font-size: 16px; line-height: 1.75; font-weight: 400;
+  font-feature-settings: "palt";
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  word-break: auto-phrase; line-break: strict; text-wrap: pretty;
+}
+.ph { display: inline-block; }
+code, .tok { font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: .92em; }
+
+header { padding: clamp(2rem, 6vw, 4.5rem) clamp(1.25rem, 5vw, 4rem) 1.5rem; max-width: 72rem; }
+h1 {
+  margin: 0 0 .75rem; font-weight: 700; line-height: 1.15; letter-spacing: .01em;
+  font-size: clamp(2.1rem, 6vw, 4rem);
+}
+h1 .tok { font-weight: 500; font-size: .9em; }
+.lead { margin: 0; max-width: 46rem; color: var(--muted); letter-spacing: .02em; }
+.lead strong { color: var(--ink); font-weight: 700; }
+
+nav.eras { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 clamp(1.25rem, 5vw, 4rem) 1.25rem; }
+nav.eras button {
+  font: inherit; font-size: .85rem; color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: .3rem .9rem; cursor: pointer;
+}
+nav.eras button:hover { background: var(--surface); }
+nav.eras button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+nav.eras button span { color: var(--muted); margin-left: .4em; }
+
+.chart { display: grid; grid-template-columns: 11.5rem 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.labels { border-right: 1px solid var(--rule); background: var(--bg); position: relative; z-index: 2; }
+.labels .lane-label {
+  display: flex; align-items: flex-start; gap: .55rem; padding: 14px .75rem 0 clamp(.75rem, 3vw, 1.25rem);
+  font-size: .98rem; font-weight: 500; line-height: 1.4; border-top: 1px solid var(--rule);
+}
+.labels .lane-label::before { content: ""; flex: none; width: 4px; height: 2.4em; border-radius: 2px; background: var(--c); }
+
+.scroll-wrap { position: relative; min-width: 0; }
+.scroll-wrap::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 48px; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--bg));
+}
+.scroller { overflow-x: auto; overflow-y: hidden; cursor: grab; scrollbar-width: thin; }
+.scroller.dragging { cursor: grabbing; }
+.inner { position: relative; user-select: none; -webkit-user-select: none; }
+
+.band { position: absolute; top: 0; bottom: 0; }
+.band:nth-child(odd) { background: var(--band); }
+.era-label {
+  position: absolute; top: 0; height: 60px; padding: 8px 10px 0; font-size: .85rem; overflow: hidden; line-height: 1.35; color: var(--muted);
+  border-left: 1px dashed var(--rule);
+}
+.era-label b { display: block; color: var(--ink); font-weight: 500; }
+.lane-bg { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
+
+svg.lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.lane-line { stroke-width: 3.5; stroke-linecap: round; opacity: 1; }
+.branch { stroke-width: 2; opacity: .9; }
+.link { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: .45; marker-end: url(#arr); transition: opacity .15s, stroke .15s; }
+.inner.focusing .link { opacity: .12; }
+.inner.focusing .link.hl { stroke: var(--ink); stroke-width: 2; opacity: .95; marker-end: url(#arr-hl); }
+
+.ev {
+  position: absolute; height: 26px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 0;
+  background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; border-radius: 13px;
+  transition: opacity .15s;
+}
+.ev .pip { width: 26px; height: 26px; display: grid; place-items: center; flex: none; }
+.ev .pip::before {
+  content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 0 3px var(--bg); transition: transform .15s;
+}
+.ev .name {
+  font-size: 15px; font-weight: 500; white-space: nowrap; line-height: 1;
+  transform: translateY(-11px);
+  text-shadow: 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg), 0 0 8px var(--bg);
+}
+.ev:hover .name, .ev.active .name { color: var(--c); }
+.ev:hover .pip::before, .ev.active .pip::before { transform: scale(1.4); }
+.ev:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+.inner.focusing .ev:not(.rel) { opacity: .3; }
+
+.axis { position: absolute; left: 0; right: 0; height: 34px; border-top: 1px solid var(--rule); }
+.tick { position: absolute; top: 0; width: 1px; height: 4px; background: var(--rule); }
+.tick.five { height: 8px; background: var(--muted); }
+.year { position: absolute; top: 10px; font-size: .85rem; color: var(--muted); transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+
+#card {
+  position: fixed; z-index: 10; width: min(23rem, calc(100vw - 24px)); padding: 1rem 1.15rem 1.05rem;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-top: 4px solid var(--c);
+  border-radius: 6px; box-shadow: 0 10px 30px rgba(10,20,35,.18); font-size: .9rem; line-height: 1.7;
+}
+#card[hidden] { display: none; }
+#card .meta { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: .78rem; }
+#card .meta .y { font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; }
+#card h2 { margin: .15rem 0 .35rem; font-size: 1.2rem; line-height: 1.3; font-weight: 700; }
+#card .add { margin: 0 0 .5rem; font-weight: 500; }
+#card p { margin: 0; }
+#card .rel-list { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .8rem; }
+#card .rel-list div + div { margin-top: .15rem; }
+#card .hint { margin-top: .5rem; font-size: .72rem; color: var(--muted); }
+
+footer { padding: 1.25rem clamp(1.25rem, 5vw, 4rem) 3rem; color: var(--muted); font-size: .8rem; max-width: 52rem; }
+
+@media (max-width: 640px) {
+  .chart { grid-template-columns: 5.75rem 1fr; }
+  .labels .lane-label { font-size: .74rem; padding-left: .6rem; padding-right: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="tok">{}</span> と <span class="tok">|&gt;</span> が出会うまで</h1>
+  <p class="lead">ML系の中身(式指向・第一級関数・パターンマッチ)、C系の見た目(<code>{}</code> ブロック)、そしてパイプ。出自の違う流れが、Rust・Gleam型の構文へ合流するまでの年表です。<strong>点にカーソルを合わせるか、タップすると詳細が出ます。</strong>横方向はホイール・ドラッグ・スクロールバーで移動できます。</p>
+</header>
+
+<nav class="eras" aria-label="時期へ移動"></nav>
+
+<div class="chart">
+  <div class="labels" aria-hidden="true"></div>
+  <div class="scroll-wrap">
+    <div class="scroller" tabindex="-1">
+      <div class="inner" role="list" aria-label="年表"></div>
+    </div>
+  </div>
+</div>
+
+<div id="card" role="tooltip" hidden></div>
+
+<footer>影響関係の線は主なものに絞った概略です。年は「初公開」「正式リリース」「論文発表」など出来事ごとに基準が異なります。点を選んだ状態で左右の矢印キーを押すと、前後の出来事へ移動します。</footer>
+
+<script>
+const LANES = [
+  { id: "fp",   name: "ML・FP系の意味論", parts: ["ML・FP系の", "意味論"] },
+  { id: "syn",  name: "C系の構文", parts: ["C系の構文"] },
+  { id: "pipe", name: "パイプ・データの流れ", parts: ["パイプ・", "データの流れ"] },
+  { id: "int",  name: "統合した言語", parts: ["統合した言語"] }
+];
+const ERAS = [
+  { from: 1955, to: 1976, n: "第1期", t: "意味論の誕生", span: "1958–1975" },
+  { from: 1976, to: 1995, n: "第2期", t: "FP側の成熟", span: "1977–1994" },
+  { from: 1995, to: 2013, n: "第3期", t: "C系構文への合流", span: "1995–2012" },
+  { from: 2013, to: 2017, n: "第4期", t: "スタイルの定着", span: "2013–2016" },
+  { from: 2017, to: 2028, n: "第5期", t: "最初から前提に", span: "2017–" }
+];
+const DATA = [
+  { id:"lisp", y:1958, lane:"fp", name:"Lisp", add:"すべてが式、関数を値として扱う", desc:"McCarthyが設計。プログラム全体が式の組み合わせで、関数を引数や戻り値にできる発想の出発点。初期は動的スコープで、クロージャの扱いに問題があった。" },
+  { id:"algol60", y:1960, lane:"syn", name:"ALGOL 60", add:"ブロック構造、レキシカルスコープ", desc:"`begin`〜`end` で囲むブロックと、ブロック単位のスコープを確立。後のC系構文すべての祖先。" },
+  { id:"iswim", y:1966, lane:"fp", name:"ISWIM", add:"let / where、式指向の設計思想", desc:"Landinの論文「The Next 700 Programming Languages」で示された言語。`let`・`where` による束縛と式中心の設計が、MLの直接の源流になった。", inf:["lisp","algol60"] },
+  { id:"bcpl", y:1967, lane:"syn", name:"BCPL", add:"`$( $)` ブロック、VALOF", desc:"Martin Richardsが設計。ブロックを `$(` `$)` で囲む。`VALOF` 〜 `RESULTIS` でブロックから値を返せた。", inf:["algol60"] },
+  { id:"algol68", y:1968, lane:"syn", name:"ALGOL 68", add:"ブロックや if が値を返す", desc:"ALGOL系の構文のまま、ブロック・`if`・`case` をすべて値を返す式として扱った。「C系に近い見た目で式指向」の早すぎた先例。", inf:["algol60"] },
+  { id:"b", y:1969, lane:"syn", name:"B", add:"BCPLの簡略化", desc:"Ken ThompsonがBCPLを簡略化した言語。Cの直接の前身。", inf:["bcpl"] },
+  { id:"c", y:1972, lane:"syn", name:"C", add:"`{}` ブロックの確立", desc:"Dennis Ritchieが設計。`{}` によるブロック記法が定着した。ただしブロックは文の並びで値を返さず、`return` で返却する。", inf:["b"] },
+  { id:"ml", y:1973, lane:"fp", name:"ML", add:"型推論 + 式指向 + 第一級関数", desc:"Robin Milnerが定理証明系LCFのために設計。静的型付けと型推論を持ちながら、すべてが式で、関数を自由に値として扱える。Rust・Gleamの意味論の直接の祖先。", inf:["iswim"] },
+  { id:"unixpipe", y:1973, lane:"pipe", name:"Unixパイプ", add:"データを左から右へ流す", desc:"Doug McIlroyの提案でVersion 3 Unixに導入。`sort f | uniq` のように処理を左から右へつなぐ発想の源流。" },
+  { id:"scheme", y:1975, lane:"fp", name:"Scheme", add:"レキシカルクロージャ", desc:"SussmanとSteeleが設計。レキシカルスコープのクロージャを確立し、「関数は値」の意味がここで固まった。JavaScriptの関数モデルにも影響。", inf:["lisp","algol60"] },
+  { id:"backus", y:1977, lane:"pipe", name:"Backus講演", add:"関数合成でデータを変換する思想", desc:"John Backusのチューリング賞講演「Can Programming Be Liberated from the von Neumann Style?」。代入ではなく関数の合成でデータを変換するスタイルを提唱した。" },
+  { id:"hope", y:1980, lane:"fp", name:"Hope", add:"代数的データ型 + パターンマッチ", desc:"Burstallらが設計。代数的データ型とパターンマッチによる関数定義を組み合わせ、後のML・Haskellに取り込まれた。", inf:["ml"] },
+  { id:"sml", y:1983, lane:"fp", name:"Standard ML", add:"ML系の標準化", desc:"1983年に策定開始、1990年に「The Definition of Standard ML」として形式的に定義された。Hope由来のパターンマッチもここで統合。", inf:["ml","hope"] },
+  { id:"erlang", y:1986, lane:"fp", name:"Erlang", add:"BEAMの源流", desc:"Ericssonで開発開始。不変データ・パターンマッチ・軽量プロセスを持つ。このVM(BEAM)の上に後のElixirとGleamが乗る。" },
+  { id:"caml", y:1987, lane:"fp", name:"Caml", add:"OCamlの前身", desc:"INRIAで開発されたML方言。", inf:["ml"] },
+  { id:"haskell", y:1990, lane:"fp", name:"Haskell 1.0", add:"純粋関数型の標準", desc:"遅延評価の純粋関数型言語の標準として策定。型クラスなどを通じてRust・Swift・Elmに影響した。", inf:["ml","hope"] },
+  { id:"isabelle", y:1994, yl:"1990年代", lane:"pipe", name:"Isabelleの |>", add:"パイプ演算子の初期例", desc:"定理証明系IsabelleのMLコードで `x |> f` という演算子が使われていた。F#の作者Don Symeがこれを `|>` の由来として挙げている。", inf:["sml"] },
+  { id:"js", y:1995, lane:"syn", name:"JavaScript", add:"`{}` 構文にクロージャ", desc:"Brendan Eichが設計。見た目はC/Java風、中身はScheme風の第一級関数とクロージャ。`{}` 系構文でFP的な関数の使い方を一般層へ広めた。", inf:["scheme","c"] },
+  { id:"ruby", y:1995, lane:"syn", name:"Ruby", add:"末尾の式が戻り値、ブロック引数", desc:"まつもとゆきひろが設計。メソッドの最後に評価した式がそのまま戻り値になり、`return` を書かない書き方が普通になった。ブロック引数で関数を渡す記述も一般化。", inf:["lisp"] },
+  { id:"ocaml", y:1996, lane:"fp", name:"OCaml", add:"Rust初期実装・Reasonの土台", desc:"Camlにオブジェクトシステムを加えた言語(当初の名前はObjective Caml)。Rustの最初のコンパイラはOCamlで書かれた。", inf:["caml"] },
+  { id:"scala", y:2004, lane:"int", name:"Scala", add:"`{}` + 式指向 + パターンマッチの統合", desc:"Martin Oderskyが設計。C/Java系の `{}` 構文のまま、すべてが式・第一級関数・パターンマッチを本格的に統合した最初期の主流言語。", inf:["sml","c"] },
+  { id:"fsharp", y:2005, lane:"pipe", name:"F#", add:"`|>` の普及", desc:"Microsoft ResearchのDon Symeが設計したOCaml系言語。`|>` を中心的な書き方に据え、2010年のVisual Studio同梱で広く知られた。", inf:["ocaml","isabelle"] },
+  { id:"ruststart", y:2006, lane:"int", name:"Rust 構想開始", add:"", desc:"Graydon Hoareが個人プロジェクトとして開始。", inf:["ocaml","c"] },
+  { id:"csharp3", y:2007, lane:"pipe", name:"C# 3.0 / LINQ", add:"メソッドチェーンによるデータ変換", desc:"ラムダ式とLINQを導入。`xs.Where(...).Select(...)` のように、データを変換の連鎖で書くスタイルが主流言語に入った。", inf:["haskell"] },
+  { id:"clojure", y:2009, lane:"pipe", name:"Clojure 1.0", add:"`->` スレッディングマクロ", desc:"Rich HickeyによるJVM上のLisp(初公開2007年)。`->` マクロで、ネストした関数呼び出しを左から右の流れに書き換えられる。", inf:["lisp"] },
+  { id:"coffee", y:2009, lane:"syn", name:"CoffeeScript", add:"暗黙のreturn", desc:"Jeremy Ashkenasが設計したJSへのトランスパイル言語。暗黙のreturnと簡潔な関数記法をJS界に持ち込み、ES2015のアロー関数に影響した。", inf:["js","ruby"] },
+  { id:"rustann", y:2010, lane:"int", name:"Rust 発表", add:"Mozillaが公開", desc:"Mozillaが公式に発表(支援開始は2009年)。初期コンパイラはOCaml製で、ML系の影響が強い。", inf:["ruststart"] },
+  { id:"kotlin", y:2011, lane:"int", name:"Kotlin 発表", add:"", desc:"JetBrainsが発表。`{}` 構文に、式としての `if`・`when` とラムダを持つJVM言語。", inf:["scala"] },
+  { id:"elixir", y:2012, lane:"pipe", name:"Elixir", add:"`|>` を中心に据える", desc:"José ValimがBEAM上に作った言語(開発開始2011年)。`|>` をデータ変換の基本スタイルにした。", inf:["erlang","fsharp","ruby"] },
+  { id:"elm", y:2012, lane:"pipe", name:"Elm", add:"`|>` をフロントエンドへ", desc:"Evan Czaplickiが設計したWebフロントエンド向け関数型言語。`|>` とパターンマッチをWeb開発者に広めた。Gleamにも影響。", inf:["haskell","fsharp"] },
+  { id:"ocaml401", y:2013, lane:"pipe", name:"OCaml 4.01", add:"標準ライブラリに `|>`", desc:"OCaml標準ライブラリに `|>` が正式に入った。ML本家がパイプを公式に採用。", inf:["fsharp"] },
+  { id:"swift", y:2014, lane:"int", name:"Swift", add:"", desc:"AppleがWWDCで発表。`{}` 構文に列挙型(ADT)・パターンマッチ・クロージャを持つ。", inf:["rustann","haskell"] },
+  { id:"java8", y:2014, lane:"syn", name:"Java 8", add:"ラムダ式、Stream API", desc:"ラムダ式とStream APIを導入。エンタープライズの主力言語でも、関数を渡してデータを変換する書き方が標準になった。", inf:["scala","csharp3"] },
+  { id:"rust1", y:2015, lane:"int", name:"Rust 1.0", add:"このスタイルの定着", desc:"2015年5月にリリース。値を返す `{}` ブロック、ADT、パターンマッチ、クロージャをC系の見た目でまとめ、以後の新言語の手本になった。", inf:["rustann","haskell"] },
+  { id:"es2015", y:2015, lane:"syn", name:"ES2015", add:"アロー関数", desc:"JavaScriptにアロー関数 `(x) => x * 2` を導入。本体が式ならreturnは不要。", inf:["coffee"] },
+  { id:"kotlin1", y:2016, lane:"int", name:"Kotlin 1.0", add:"", desc:"正式リリース。", inf:["kotlin"] },
+  { id:"reason", y:2016, lane:"int", name:"ReasonML", add:"ML意味論 + C系構文を明示", desc:"Facebook(Jordan Walke)がOCamlにJS風の `{}` 構文を被せた。「中身はML、見た目はC系」を設計方針として明示した例。", inf:["ocaml","js"] },
+  { id:"gleamstart", y:2016, lane:"int", name:"Gleam 開発開始", add:"", desc:"Louis PilfoldがBEAM向けの静的型付け言語として開始。0.x期にML寄りの構文からRust風の `{}` 構文へ移行した。", inf:["erlang","elm"] },
+  { id:"tc39", y:2017, lane:"pipe", name:"JS パイプ提案", add:"", desc:"JavaScriptへの `|>` 導入がTC39で本格的に議論されるようになる。仕様化までは長く提案段階が続いている。", inf:["elixir","fsharp"] },
+  { id:"rescript", y:2020, lane:"int", name:"ReScript", add:"", desc:"BuckleScriptとReasonのツールチェーンを改名・再編した、JS向けの言語。", inf:["reason"] },
+  { id:"moonbit", y:2023, lane:"int", name:"MoonBit", add:"最初からRust風構文で設計", desc:"最初から「Rust風構文のFP寄り言語」として設計された。WebAssembly向けを主眼に置く。", inf:["rust1"] },
+  { id:"gleam1", y:2024, lane:"int", name:"Gleam 1.0", add:"", desc:"2024年3月リリース。`fn`、`{}` ブロック、`case`、`|>` を組み合わせた、この系統の現在形の一つ。", inf:["gleamstart","rust1"] },
+  { id:"php85", y:2025, lane:"pipe", name:"PHP 8.5", add:"`|>` の導入", desc:"2025年11月リリース。パイプ演算子が非FP系の主流言語にも入った。", inf:["elixir","fsharp"] }
+];
+
+const START = 1955, END = 2028, PADL = 28, FULL = 50, GAP = 14;
+const ERA_H = 60, AXIS_H = 38, ROW = 42, PAD = 16;
+// 出来事のある年は広く、空白の年は狭くした圧縮スケール
+const X_TABLE = (() => {
+  const used = new Set(DATA.map(d => d.y)), t = {};
+  let x = PADL;
+  for (let y = START; y <= END; y++) { t[y] = x; x += used.has(y) ? FULL : GAP; }
+  return t;
+})();
+const X = y => X_TABLE[y];
+const byId = Object.fromEntries(DATA.map(d => [d.id, d]));
+DATA.forEach(d => { d.inf = d.inf || []; d.out = []; });
+DATA.forEach(d => d.inf.forEach(s => byId[s].out.push(d.id)));
+const laneOf = Object.fromEntries(LANES.map(l => [l.id, l]));
+const ORDER = [...DATA].sort((a, b) => a.y - b.y || LANES.findIndex(l => l.id === a.lane) - LANES.findIndex(l => l.id === b.lane));
+
+const inner = document.querySelector(".inner");
+const scroller = document.querySelector(".scroller");
+const labelsEl = document.querySelector(".labels");
+const card = document.getElementById("card");
+const NS = "http://www.w3.org/2000/svg";
+let pinned = null, activeId = null, moved = false;
+const buttons = {};
+
+function richText(el, text) {
+  text.split("`").forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) { const c = document.createElement("code"); c.textContent = part; el.appendChild(c); }
+    else el.appendChild(document.createTextNode(part));
+  });
+}
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function build() {
+  inner.innerHTML = ""; labelsEl.innerHTML = "";
+  const width = X(END) + PADL;
+  inner.style.width = width + "px";
+
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = '500 15px "Noto Sans JP", "Hiragino Sans", sans-serif';
+
+  let top = ERA_H;
+  LANES.forEach(l => {
+    const evs = DATA.filter(d => d.lane === l.id).sort((a, b) => a.y - b.y);
+    const ends = [];
+    evs.forEach(d => {
+      d.x = X(d.y);
+      const left = d.x - 13, w = 26 + 4 + ctx.measureText(d.name).width + 12;
+      let r = 0;
+      while (ends[r] !== undefined && ends[r] > left - 4) r++;
+      ends[r] = left + w; d.row = r;
+    });
+    l.top = top; l.h = Math.max(1, ends.length) * ROW + PAD * 2;
+    l.lineY = top + PAD + ROW / 2; l.x1 = evs[0].x; l.x2 = evs[evs.length - 1].x;
+    evs.forEach(d => d.cy = top + PAD + d.row * ROW + ROW / 2);
+    top += l.h;
+  });
+  const height = top + AXIS_H;
+  inner.style.height = height + "px";
+
+  ERAS.forEach(e => {
+    const b = document.createElement("div");
+    b.className = "band"; b.style.left = X(e.from) + "px"; b.style.width = (X(e.to) - X(e.from)) + "px";
+    inner.appendChild(b);
+    const lab = document.createElement("div");
+    lab.className = "era-label"; lab.style.left = X(e.from) + "px"; lab.style.width = (X(e.to) - X(e.from)) + "px";
+    const bb = document.createElement("b"); bb.textContent = e.n + " " + e.t;
+    lab.append(bb, document.createTextNode(e.span));
+    inner.appendChild(lab);
+  });
+
+  const sp1 = document.createElement("div"); sp1.style.height = ERA_H + "px"; labelsEl.appendChild(sp1);
+  LANES.forEach(l => {
+    const bg = document.createElement("div");
+    bg.className = "lane-bg"; bg.style.top = l.top + "px"; bg.style.height = l.h + "px";
+    inner.appendChild(bg);
+    const lab = document.createElement("div");
+    lab.className = "lane-label"; lab.style.height = l.h + "px"; lab.style.setProperty("--c", `var(--${l.id})`);
+    const txt = document.createElement("span");
+    l.parts.forEach(p => { const s = document.createElement("span"); s.className = "ph"; s.textContent = p; txt.appendChild(s); });
+    lab.appendChild(txt);
+    labelsEl.appendChild(lab);
+  });
+  const sp2 = document.createElement("div"); sp2.style.height = AXIS_H + "px"; sp2.style.borderTop = "1px solid var(--rule)"; labelsEl.appendChild(sp2);
+
+  const svg = svgEl("svg", { class: "lines", width, height, viewBox: `0 0 ${width} ${height}` });
+  const defs = svgEl("defs", {});
+  [["arr", "var(--muted)"], ["arr-hl", "var(--ink)"]].forEach(([id, color]) => {
+    const m = svgEl("marker", { id, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "9", markerHeight: "9", markerUnits: "userSpaceOnUse", orient: "auto" });
+    m.appendChild(svgEl("path", { d: "M0 0 L10 5 L0 10 z", style: `fill:${color}` }));
+    defs.appendChild(m);
+  });
+  svg.appendChild(defs);
+  LANES.forEach(l => svg.appendChild(svgEl("line", { class: "lane-line", x1: l.x1, x2: l.x2, y1: l.lineY, y2: l.lineY, stroke: `var(--${l.id})` })));
+  DATA.forEach(d => {
+    if (d.row > 0) {
+      const l = laneOf[d.lane];
+      svg.appendChild(svgEl("line", { class: "branch", x1: d.x, x2: d.x, y1: l.lineY, y2: d.cy, stroke: `var(--${l.id})` }));
+    }
+  });
+  DATA.forEach(d => d.inf.forEach(s => {
+    const a = byId[s];
+    const sx = a.x + 9, ex = d.x - 12, mx = (sx + ex) / 2;
+    svg.appendChild(svgEl("path", { class: "link", "data-a": s, "data-b": d.id, d: `M${sx} ${a.cy} C${mx} ${a.cy} ${mx} ${d.cy} ${ex} ${d.cy}` }));
+  }));
+  inner.appendChild(svg);
+
+  ORDER.forEach(d => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "ev"; btn.setAttribute("role", "listitem");
+    btn.style.left = (d.x - 13) + "px"; btn.style.top = (d.cy - 13) + "px";
+    btn.style.setProperty("--c", `var(--${d.lane})`);
+    btn.setAttribute("aria-label", `${d.yl || d.y}年 ${d.name}`);
+    const pip = document.createElement("span"); pip.className = "pip";
+    const nm = document.createElement("span"); nm.className = "name"; nm.textContent = d.name;
+    btn.append(pip, nm);
+    btn.addEventListener("pointerenter", ev => { if (ev.pointerType === "mouse" && !pinned) activate(d.id); });
+    btn.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse" && !pinned) deactivate(); });
+    btn.addEventListener("focus", () => { if (!pinned || pinned !== d.id) { pinned = null; activate(d.id); } });
+    btn.addEventListener("blur", () => { if (!pinned) deactivate(); });
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (moved) return;
+      if (pinned === d.id) { pinned = null; deactivate(); } else { pinned = d.id; activate(d.id); }
+    });
+    btn.addEventListener("keydown", ev => {
+      const i = ORDER.indexOf(d);
+      if (ev.key === "ArrowRight" && ORDER[i + 1]) { ev.preventDefault(); buttons[ORDER[i + 1].id].focus(); }
+      if (ev.key === "ArrowLeft" && ORDER[i - 1]) { ev.preventDefault(); buttons[ORDER[i - 1].id].focus(); }
+    });
+    buttons[d.id] = btn;
+    inner.appendChild(btn);
+  });
+
+  const axis = document.createElement("div");
+  axis.className = "axis"; axis.style.top = top + "px";
+  for (let y = START + 1; y < END; y++) {
+    const t = document.createElement("div");
+    t.className = "tick" + (y % 5 === 0 ? " five" : ""); t.style.left = X(y) + "px";
+    axis.appendChild(t);
+    if (y % 5 === 0) {
+      const yl = document.createElement("div"); yl.className = "year"; yl.style.left = X(y) + "px"; yl.textContent = y;
+      axis.appendChild(yl);
+    }
+  }
+  inner.appendChild(axis);
+}
+
+function activate(id) {
+  const d = byId[id];
+  activeId = id;
+  const rel = new Set([id, ...d.inf, ...d.out]);
+  inner.classList.add("focusing");
+  for (const k in buttons) {
+    buttons[k].classList.toggle("rel", rel.has(k));
+    buttons[k].classList.toggle("active", k === id);
+    if (k === id) buttons[k].setAttribute("aria-describedby", "card"); else buttons[k].removeAttribute("aria-describedby");
+  }
+  inner.querySelectorAll(".link").forEach(p => p.classList.toggle("hl", p.dataset.a === id || p.dataset.b === id));
+  fillCard(d);
+  card.hidden = false;
+  place();
+}
+function deactivate() {
+  activeId = null;
+  inner.classList.remove("focusing");
+  for (const k in buttons) { buttons[k].classList.remove("rel", "active"); buttons[k].removeAttribute("aria-describedby"); }
+  inner.querySelectorAll(".link.hl").forEach(p => p.classList.remove("hl"));
+  card.hidden = true;
+}
+function fillCard(d) {
+  card.innerHTML = "";
+  card.style.setProperty("--c", `var(--${d.lane})`);
+  const meta = document.createElement("div"); meta.className = "meta";
+  const y = document.createElement("span"); y.className = "y"; y.textContent = (d.yl || d.y) + (d.yl ? "" : "年");
+  const ln = document.createElement("span"); ln.textContent = laneOf[d.lane].name;
+  meta.append(y, ln);
+  const h = document.createElement("h2"); h.textContent = d.name;
+  card.append(meta, h);
+  if (d.add) { const a = document.createElement("p"); a.className = "add"; richText(a, d.add); card.appendChild(a); }
+  const p = document.createElement("p"); richText(p, d.desc); card.appendChild(p);
+  if (d.inf.length || d.out.length) {
+    const r = document.createElement("div"); r.className = "rel-list";
+    if (d.inf.length) { const x = document.createElement("div"); x.textContent = "影響元:" + d.inf.map(s => byId[s].name).join("、"); r.appendChild(x); }
+    if (d.out.length) { const x = document.createElement("div"); x.textContent = "影響先:" + d.out.map(s => byId[s].name).join("、"); r.appendChild(x); }
+    card.appendChild(r);
+  }
+  if (pinned === d.id) { const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "固定表示中。もう一度押すか、背景を押すか、Escで閉じます。"; card.appendChild(hint); }
+}
+function place() {
+  if (!activeId || card.hidden) return;
+  const r = buttons[activeId].getBoundingClientRect();
+  const cw = card.offsetWidth, ch = card.offsetHeight, m = 12;
+  let left = r.left, top = r.bottom + 8;
+  if (left + cw > innerWidth - m) left = innerWidth - m - cw;
+  if (left < m) left = m;
+  if (top + ch > innerHeight - m) top = r.top - 8 - ch;
+  if (top < m) top = m;
+  card.style.left = left + "px"; card.style.top = top + "px";
+}
+
+scroller.addEventListener("wheel", ev => {
+  if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX) || ev.shiftKey) return;
+  const max = scroller.scrollWidth - scroller.clientWidth, at = scroller.scrollLeft;
+  if ((ev.deltaY < 0 && at > 0) || (ev.deltaY > 0 && at < max)) { ev.preventDefault(); scroller.scrollLeft += ev.deltaY; }
+}, { passive: false });
+
+let drag = null;
+scroller.addEventListener("pointerdown", ev => {
+  if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+  drag = { x: ev.clientX, s: scroller.scrollLeft }; moved = false;
+});
+window.addEventListener("pointermove", ev => {
+  if (!drag) return;
+  const dx = ev.clientX - drag.x;
+  if (Math.abs(dx) > 4) { moved = true; scroller.classList.add("dragging"); }
+  if (moved) scroller.scrollLeft = drag.s - dx;
+});
+window.addEventListener("pointerup", () => { drag = null; scroller.classList.remove("dragging"); setTimeout(() => { moved = false; }, 0); });
+
+scroller.addEventListener("click", () => { if (moved) return; if (pinned) { pinned = null; deactivate(); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") { pinned = null; deactivate(); } });
+scroller.addEventListener("scroll", place, { passive: true });
+window.addEventListener("scroll", place, { passive: true });
+window.addEventListener("resize", place);
+
+const nav = document.querySelector("nav.eras");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+ERAS.forEach(e => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = e.n + " " + e.t;
+  const s = document.createElement("span"); s.textContent = e.span; b.appendChild(s);
+  b.addEventListener("click", () => scroller.scrollTo({ left: Math.max(0, X(Math.max(e.from, START)) - 10), behavior: reduce ? "auto" : "smooth" }));
+  nav.appendChild(b);
+});
+
+build();
+Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))])
+  .then(() => { const s = scroller.scrollLeft; build(); scroller.scrollLeft = s; });
+</script>
+</body>
+</html>

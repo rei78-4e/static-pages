@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>関数型言語の設計空間</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EEF2;--panel:#F7F9FB;--fg:#18222D;--muted:#5A6876;--line:#B9C4CE;--grid:#D3DBE2;
+  --c-dyn:#C2410C;--c-multi:#1D4ED8;--c-simple:#0F766E;--c-pure:#7C3AED;--c-dep:#BE185D;--c-main:#A16207;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121A22;--panel:#1A242E;--fg:#E4EAF0;--muted:#93A1AE;--line:#3A4957;--grid:#24313D;
+    --c-dyn:#FB8A4E;--c-multi:#6B9BFF;--c-simple:#3CC8B4;--c-pure:#B48CFF;--c-dep:#F472B6;--c-main:#E8B84A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121A22;--panel:#1A242E;--fg:#E4EAF0;--muted:#93A1AE;--line:#3A4957;--grid:#24313D;
+  --c-dyn:#FB8A4E;--c-multi:#6B9BFF;--c-simple:#3CC8B4;--c-pure:#B48CFF;--c-dep:#F472B6;--c-main:#E8B84A;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--fg);
+  font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+  font-size:15px;line-height:1.6}
+.app{display:grid;grid-template-columns:1fr minmax(320px,420px);height:100%}
+.stage{position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.stage.dragging{cursor:grabbing}
+.stage.hovering{cursor:pointer}
+canvas{display:block;width:100%;height:100%}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lab,.ax,.end{text-shadow:0 0 2px var(--bg),0 0 2px var(--bg),1px 1px 0 var(--bg),-1px -1px 0 var(--bg),1px -1px 0 var(--bg),-1px 1px 0 var(--bg),0 0 6px var(--bg)}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:500;
+  padding:0 0 0 10px;color:var(--fg);will-change:transform}
+.lab.sel{font-weight:700;font-size:17px}
+.ax{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;font-weight:700;color:var(--fg)}
+.end{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;color:var(--muted)}
+.tools{position:absolute;left:14px;bottom:14px;display:flex;gap:8px}
+button,select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);
+  border-radius:6px;padding:5px 11px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--c-multi);outline-offset:2px}
+#spin[aria-pressed="true"]{background:var(--c-multi);border-color:var(--c-multi);color:var(--panel);font-weight:700}
+.panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:22px 22px 28px}
+h1{font-size:21px;line-height:1.35;margin:0 0 6px;font-weight:700}
+.lead{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+h2{font-size:14px;margin:22px 0 8px;font-weight:700}
+.axes{margin:0;padding:0;list-style:none;font-size:13.5px}
+.axes li{margin:0 0 8px}
+.axes b{display:inline-block;min-width:1.4em}
+.axes span{color:var(--muted)}
+.legend{display:flex;flex-direction:column;gap:6px}
+.legend button{display:flex;align-items:center;gap:9px;text-align:left;background:transparent;border-color:transparent;padding:4px 6px}
+.legend button[aria-pressed="false"]{opacity:.4}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.detail{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.detail h3{font-size:19px;margin:0 0 2px}
+.detail .cl{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:12.5px;margin-bottom:12px}
+.bar{height:6px;background:var(--grid);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%}
+.detail p{margin:0;font-size:14px}
+.detail h4{font-size:13px;margin:16px 0 6px;font-weight:700}
+.detail .cap{font-size:12px;color:var(--muted);margin:0 0 6px}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;
+  font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono",monospace;font-size:12.5px;line-height:1.55;tab-size:2}
+.hint{color:var(--muted);font-size:13.5px}
+select{width:100%;margin-top:4px}
+.note{color:var(--muted);font-size:12px;margin-top:22px}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto;min-height:100%}
+  html,body{height:auto}
+  .panel{border-left:0;border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="labels" id="labels"></div>
+    <div class="tools">
+      <button id="spin" aria-pressed="false">自動回転: オフ</button>
+      <button id="reset">視点を戻す</button>
+    </div>
+  </div>
+  <aside class="panel">
+    <h1>関数型言語の設計空間</h1>
+    <p class="lead">ドラッグで回転、ホイールかピンチで拡大縮小。点をクリックすると詳細が出ます。</p>
+    <h2>3つの軸</h2>
+    <ul class="axes">
+      <li><b>X</b>型の強さ <span>動的 → 静的 → 高階型 → 依存型</span></li>
+      <li><b>Y</b>拡張性・機能量 <span>最小主義 → マクロや言語機能で何でも作れる</span></li>
+      <li><b>Z</b>副作用の管理 <span>自由に書ける → 型で厳密に管理</span></li>
+    </ul>
+    <h2>系統(クリックで表示切替)</h2>
+    <div class="legend" id="legend"></div>
+    <h2>言語を選ぶ</h2>
+    <select id="pick" aria-label="言語を選ぶ"><option value="">—</option></select>
+    <div class="detail" id="detail"><p class="hint">点か一覧から言語を選ぶと、座標と特徴を表示します。</p></div>
+    <p class="note">座標は各言語の設計を比べた相対的な配置で、0〜10の主観評価です。</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const CL = {
+  dyn:{name:"動的 + メタプログラミング"},
+  multi:{name:"静的型・マルチパラダイム"},
+  simple:{name:"シンプル重視"},
+  pure:{name:"純粋・エフェクト管理"},
+  dep:{name:"依存型"},
+  main:{name:"FP要素を持つ主流言語"}
+};
+// p: [型の強さ, 拡張性, 副作用の管理]
+const LANGS = [
+  {n:"Common Lisp",c:"dyn",p:[1,10,1],d:"CLOS、リーダーマクロ、実行時の再定義など、言語自体をほぼ何でも書き換えられる。副作用は自由。"},
+  {n:"Scheme",c:"dyn",p:[1,8,1.5],d:"最小構成のLisp。衛生的マクロと継続(call/cc)で言語を拡張する。"},
+  {n:"Racket",c:"dyn",p:[2.5,10,2],d:"「言語を作る言語」。#langで独自言語を定義できる。Typed Racketで静的型も選べる。"},
+  {n:"Clojure",c:"dyn",p:[1.5,7,3.5],d:"JVM上のLisp。不変データが標準で、可変状態はatomやSTMで限定する。思想は「simple」重視。"},
+  {n:"Elixir",c:"dyn",p:[2.5,7,2.5],d:"BEAM上の言語。quote/unquoteのマクロが強力。集合論的型による型検査を段階的に導入中。"},
+  {n:"Erlang",c:"dyn",p:[1.5,3,3],d:"BEAMの元祖。軽量プロセスとアクターで並行処理。データは不変だがメッセージ送信は自由。"},
+  {n:"Scala 3",c:"multi",p:[7.5,9,3],d:"given/using、match types、inline/マクロ、opaque typeなど機能が豊富。副作用はCats EffectやZIOでライブラリ管理。"},
+  {n:"OCaml",c:"multi",p:[6,4.5,3],d:"HM型推論、ファンクタ、GADT、ppxによる拡張。OCaml 5でエフェクトハンドラが入ったが型では追跡しない。"},
+  {n:"F#",c:"multi",p:[5,5,2.5],d:".NET上のML系。computation expressionsとtype providersが特徴。副作用は自由。"},
+  {n:"Standard ML",c:"multi",p:[5,1.5,2],d:"仕様が形式的に定義された小さなML。モジュールシステムが中心で、マクロは無い。"},
+  {n:"Gleam",c:"simple",p:[4,1,2],d:"BEAMとJS向けの静的型言語。マクロも型クラスも持たず、機能を意図的に絞っている。"},
+  {n:"Elm",c:"simple",p:[4.5,1,8],d:"Web UI専用。副作用はCmd/Subとしてランタイムが実行し、コードは純粋に保たれる。型クラスは無い。"},
+  {n:"Roc",c:"simple",p:[4.5,2,7.5],d:"Elmの思想を汎用化した言語。副作用はプラットフォームが担当し、純粋関数と区別して書く。"},
+  {n:"Haskell",c:"pure",p:[8.5,6.5,9],d:"遅延評価・純粋。副作用はIOモナドで型に現れる。型クラスとGHC拡張で型レベルの表現力が高い。"},
+  {n:"PureScript",c:"pure",p:[8,3.5,9],d:"Haskell風の正格評価言語でJSに変換される。副作用はEffect型で管理する。"},
+  {n:"Koka",c:"pure",p:[6.5,2.5,9.5],d:"行多相のエフェクト型を持つ研究言語。関数の型にどの副作用を起こすかが明示される。"},
+  {n:"Unison",c:"pure",p:[6,2.5,9],d:"abilities(代数的エフェクト)で副作用を型管理。コードを内容ハッシュで識別する。"},
+  {n:"Idris 2",c:"dep",p:[9.5,5,8.5],d:"依存型を実用プログラミングに使う言語。量的型理論で値の使用回数も型で扱う。"},
+  {n:"Agda",c:"dep",p:[10,4,9.5],d:"依存型による定理証明寄りの言語。全関数性を検査し、証明とプログラムを同じ言語で書く。"},
+  {n:"Lean 4",c:"dep",p:[9.5,9,7.5],d:"定理証明と汎用プログラミングの両用。マクロと構文拡張が非常に強力で、言語自身もLeanで書かれている。"}
+,
+  {n:"Rust",c:"main",p:[6.5,7,4],d:"所有権と借用を型で検査し、可変参照を&mutで明示する。トレイト、代数的データ型、パターンマッチ、手続きマクロを持つ。"},
+  {n:"Kotlin",c:"main",p:[4.5,5,2],d:"JVM・マルチプラットフォーム言語。拡張関数、レシーバ付きラムダによるDSL、null安全な型を持つ。副作用は自由。"},
+  {n:"Swift",c:"main",p:[5,5.5,3],d:"値型中心の設計。enumとパターンマッチ、プロトコル、result builders、マクロを持つ。throws/asyncは型に現れる。"},
+  {n:"TypeScript",c:"main",p:[6.5,2,1.5],d:"構造的型付け。条件型やmapped typesで型レベル計算ができ、型パズル寄り。実行時はJSそのもの。"},
+  {n:"Julia",c:"main",p:[2,8.5,1.5],d:"動的型で多重ディスパッチが中心。マクロとgenerated functionsでコード生成ができ、Lisp的なメタプログラミング寄り。"}
+];
+const CODE = {"Common Lisp": "(defun sum-even-squares (xs)\n  (loop for x in xs\n        when (evenp x) sum (* x x)))\n\n;; マクロで構文を追加する\n(defmacro unless* (c &body body)\n  `(if ,c nil (progn ,@body)))", "Scheme": "(define (sum-even-squares xs)\n  (apply + (map (lambda (x) (* x x))\n                (filter even? xs))))\n\n;; 衛生的マクロ\n(define-syntax swap!\n  (syntax-rules ()\n    ((_ a b) (let ((t a)) (set! a b) (set! b t)))))", "Racket": "#lang racket\n(define (sum-even-squares xs)\n  (for/sum ([x xs] #:when (even? x))\n    (* x x)))", "Clojure": "(defn sum-even-squares [xs]\n  (->> xs\n       (filter even?)\n       (map #(* % %))\n       (reduce +)))\n\n;; 可変状態は atom に閉じ込める\n(def counter (atom 0))\n(swap! counter inc)", "Elixir": "defmodule Calc do\n  def sum_even_squares(xs) do\n    xs\n    |> Enum.filter(&(rem(&1, 2) == 0))\n    |> Enum.map(&(&1 * &1))\n    |> Enum.sum()\n  end\nend", "Erlang": "sum_even_squares(Xs) ->\n    lists:sum([X * X || X <- Xs, X rem 2 =:= 0]).\n\n%% アクターへのメッセージ送信\nPid ! {hello, self()}.", "Scala 3": "def sumEvenSquares(xs: List[Int]): Int =\n  xs.filter(_ % 2 == 0).map(x => x * x).sum\n\n// 型クラスを trait + given で表す\ntrait Show[A]:\n  extension (a: A) def show: String\n\ngiven Show[Int] with\n  extension (a: Int) def show: String = s\"Int($a)\"", "OCaml": "let sum_even_squares xs =\n  xs\n  |> List.filter (fun x -> x mod 2 = 0)\n  |> List.map (fun x -> x * x)\n  |> List.fold_left ( + ) 0\n\n(* モジュールの型(シグネチャ) *)\nmodule type SHOW = sig\n  type t\n  val show : t -> string\nend", "F#": "let sumEvenSquares xs =\n    xs\n    |> List.filter (fun x -> x % 2 = 0)\n    |> List.sumBy (fun x -> x * x)\n\n// シーケンス式(computation expression の一種)\nlet evens = seq { for x in 1 .. 10 do if x % 2 = 0 then yield x }", "Standard ML": "fun sumEvenSquares xs =\n  foldl op+ 0\n    (map (fn x => x * x)\n      (List.filter (fn x => x mod 2 = 0) xs))", "Gleam": "import gleam/int\nimport gleam/list\n\npub fn sum_even_squares(xs: List(Int)) -> Int {\n  xs\n  |> list.filter(int.is_even)\n  |> list.map(fn(x) { x * x })\n  |> int.sum\n}", "Elm": "sumEvenSquares : List Int -> Int\nsumEvenSquares xs =\n    xs\n        |> List.filter (\\x -> modBy 2 x == 0)\n        |> List.map (\\x -> x * x)\n        |> List.sum", "Roc": "# 構文は開発中で変更が続いている\nsum_even_squares : List I64 -> I64\nsum_even_squares = |xs|\n    xs\n    |> List.keep_if(|x| x % 2 == 0)\n    |> List.map(|x| x * x)\n    |> List.sum", "Haskell": "sumEvenSquares :: [Int] -> Int\nsumEvenSquares xs = sum [x * x | x <- xs, even x]\n\n-- 副作用は IO 型に現れる\nmain :: IO ()\nmain = print (sumEvenSquares [1 .. 10])", "PureScript": "sumEvenSquares :: Array Int -> Int\nsumEvenSquares =\n  filter (\\x -> x `mod` 2 == 0) >>> map (\\x -> x * x) >>> sum\n\nmain :: Effect Unit\nmain = logShow (sumEvenSquares [1, 2, 3, 4])", "Koka": "fun sum-even-squares(xs : list<int>) : int\n  xs.filter(is-even).map(fn(x) x * x).sum\n\n// console を使うことが型(エフェクト)に出る\nfun greet() : console ()\n  println(\"hello\")", "Unison": "sumEvenSquares : [Nat] -> Nat\nsumEvenSquares xs =\n  xs\n    |> List.filter Nat.isEven\n    |> List.map (x -> x * x)\n    |> List.foldLeft (+) 0\n\n-- 使う ability が型に出る\nhello : '{IO, Exception} ()\nhello _ = printLine \"hello\"", "Idris 2": "sumEvenSquares : List Integer -> Integer\nsumEvenSquares xs = sum [x * x | x <- xs, x `mod` 2 == 0]\n\n-- 長さを型に持つベクタ: 連結後の長さが型で保証される\nappend : Vect n a -> Vect m a -> Vect (n + m) a\nappend []        ys = ys\nappend (x :: xs) ys = x :: append xs ys", "Agda": "-- 長さを型に持つベクタの連結\n_++_ : ∀ {A : Set} {n m} → Vec A n → Vec A m → Vec A (n + m)\n[]       ++ ys = ys\n(x ∷ xs) ++ ys = x ∷ (xs ++ ys)", "Lean 4": "def sumEvenSquares (xs : List Nat) : Nat :=\n  ((xs.filter (· % 2 == 0)).map (fun x => x * x)).foldl (· + ·) 0\n\n-- 同じ言語で定理と証明を書く\ntheorem add_zero' (n : Nat) : n + 0 = n := rfl", "Rust": "fn sum_even_squares(xs: &[i64]) -> i64 {\n    xs.iter().filter(|&&x| x % 2 == 0).map(|&x| x * x).sum()\n}\n\n// 代数的データ型とパターンマッチ\nenum Shape { Circle(f64), Square(f64) }\n\nfn area(s: &Shape) -> f64 {\n    match s {\n        Shape::Circle(r) => std::f64::consts::PI * r * r,\n        Shape::Square(a) => a * a,\n    }\n}", "Kotlin": "fun sumEvenSquares(xs: List<Int>) =\n    xs.filter { it % 2 == 0 }.sumOf { it * it }\n\n// 拡張関数とレシーバ付きラムダ\nfun String.shout() = uppercase() + \"!\"\nval s = buildString { append(\"hi\".shout()) }", "Swift": "func sumEvenSquares(_ xs: [Int]) -> Int {\n    xs.filter { $0 % 2 == 0 }.map { $0 * $0 }.reduce(0, +)\n}\n\nenum Shape { case circle(Double), square(Double) }\n\nfunc area(_ s: Shape) -> Double {\n    switch s {\n    case .circle(let r): return .pi * r * r\n    case .square(let a): return a * a\n    }\n}", "TypeScript": "const sumEvenSquares = (xs: number[]) =>\n  xs.filter(x => x % 2 === 0)\n    .map(x => x * x)\n    .reduce((a, b) => a + b, 0);\n\n// 型レベル計算: タプルの最後の要素の型\ntype Last<T extends unknown[]> =\n  T extends [...unknown[], infer L] ? L : never;\ntype X = Last<[1, 2, 3]>; // 3", "Julia": "sum_even_squares(xs) = sum(x^2 for x in xs if iseven(x))\n\n# 多重ディスパッチ\nstruct Circle; r::Float64; end\nstruct Square; a::Float64; end\narea(c::Circle) = π * c.r^2\narea(s::Square) = s.a^2\n\n@time sum_even_squares(1:10^6)  # マクロ"};
+const AXES = [
+  {name:"型の強さ",lo:"動的",hi:"依存型"},
+  {name:"拡張性・機能量",lo:"最小主義",hi:"拡張自在"},
+  {name:"副作用の管理",lo:"自由",hi:"型で管理"}
+];
+
+const stage = document.getElementById("stage");
+const labelsEl = document.getElementById("labels");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42,1,0.1,200);
+scene.add(new THREE.AmbientLight(0xffffff,0.75));
+const dl = new THREE.DirectionalLight(0xffffff,0.55); dl.position.set(6,10,8); scene.add(dl);
+
+const toV = p => new THREE.Vector3(p[0]-5,p[1]-5,p[2]-5);
+
+// frame
+const boxMat = new THREE.LineBasicMaterial();
+scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(10,10,10)),boxMat));
+const gridMat = new THREE.LineBasicMaterial();
+function grid(axisA,axisB,fixed){
+  const pts=[];
+  for(let i=0;i<=10;i++){
+    const a=i-5;
+    const p1=[0,0,0],p2=[0,0,0];
+    p1[axisA]=a;p2[axisA]=a;p1[axisB]=-5;p2[axisB]=5;
+    const q1=[0,0,0],q2=[0,0,0];
+    q1[axisB]=a;q2[axisB]=a;q1[axisA]=-5;q2[axisA]=5;
+    [p1,p2,q1,q2].forEach(p=>{p[fixed[0]]=fixed[1];pts.push(new THREE.Vector3(...p));});
+  }
+  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),gridMat));
+}
+grid(0,2,[1,-5]); grid(0,1,[2,-5]); grid(1,2,[0,-5]);
+
+const axMat = new THREE.LineBasicMaterial();
+const coneMat = new THREE.MeshBasicMaterial();
+const axisEnds = [new THREE.Vector3(5.6,-5,-5),new THREE.Vector3(-5,5.6,-5),new THREE.Vector3(-5,-5,5.6)];
+const O = new THREE.Vector3(-5,-5,-5);
+axisEnds.forEach((e,i)=>{
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([O,e]),axMat));
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16,0.45,16),coneMat);
+  cone.position.copy(e);
+  if(i===0) cone.rotation.z=-Math.PI/2;
+  if(i===2) cone.rotation.x=Math.PI/2;
+  scene.add(cone);
+});
+
+// points
+const sphereGeo = new THREE.SphereGeometry(0.24,24,16);
+const dropMat = new THREE.LineDashedMaterial({dashSize:0.18,gapSize:0.14,transparent:true,opacity:0.6});
+LANGS.forEach(L=>{
+  L.v = toV(L.p);
+  L.mat = new THREE.MeshLambertMaterial();
+  L.mesh = new THREE.Mesh(sphereGeo,L.mat); L.mesh.position.copy(L.v); scene.add(L.mesh);
+  const g = new THREE.BufferGeometry().setFromPoints([L.v,new THREE.Vector3(L.v.x,-5,L.v.z)]);
+  L.drop = new THREE.Line(g,dropMat); L.drop.computeLineDistances(); scene.add(L.drop);
+  L.el = document.createElement("span"); L.el.className="lab"; L.el.textContent=L.n; labelsEl.appendChild(L.el);
+});
+
+// axis labels (overlay)
+const axisLabels = [];
+AXES.forEach((a,i)=>{
+  const mid=[-5,-5,-5]; mid[i]=0;
+  const off=[0,0,0]; off[i===1?0:1]=-0.9; if(i===1) off[2]=-0.9;
+  const lo=[-5,-5,-5], hi=[-5,-5,-5]; lo[i]=-4.6; hi[i]=6.3;
+  const mk=(cls,t,pos)=>{const s=document.createElement("span");s.className=cls;s.textContent=t;labelsEl.appendChild(s);axisLabels.push({el:s,v:new THREE.Vector3(...pos)});};
+  mk("ax",a.name,mid.map((m,k)=>m+off[k]));
+  mk("end",a.lo,lo.map((m,k)=>m+off[k]*0.5));
+  mk("end",a.hi,hi);
+});
+
+// theme
+function applyTheme(){
+  scene.background = new THREE.Color(css("--bg"));
+  boxMat.color.set(css("--line")); gridMat.color.set(css("--grid"));
+  axMat.color.set(css("--fg")); coneMat.color.set(css("--fg"));
+  dropMat.color.set(css("--muted"));
+  LANGS.forEach(L=>{const col=css("--c-"+L.c); L.mat.color.set(col); L.mat.emissive.set(col).multiplyScalar(0.25);});
+  document.querySelectorAll(".dot").forEach(d=>d.style.background=css("--c-"+d.dataset.c));
+  if(selected) showDetail(selected);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+
+// legend + picker
+const hidden = new Set();
+const legend = document.getElementById("legend");
+Object.entries(CL).forEach(([k,c])=>{
+  const b=document.createElement("button"); b.setAttribute("aria-pressed","true");
+  b.innerHTML='<span class="dot" data-c="'+k+'"></span><span></span>';
+  b.lastChild.textContent=c.name;
+  b.onclick=()=>{ if(hidden.has(k)) hidden.delete(k); else hidden.add(k);
+    b.setAttribute("aria-pressed",String(!hidden.has(k)));
+    LANGS.forEach(L=>{const vis=!hidden.has(L.c);L.mesh.visible=vis;L.drop.visible=vis;});
+    if(selected && hidden.has(selected.c)) select(null);
+  };
+  legend.appendChild(b);
+});
+const pick = document.getElementById("pick");
+LANGS.forEach((L,i)=>{const o=document.createElement("option");o.value=i;o.textContent=L.n;pick.appendChild(o);});
+pick.onchange=()=>select(pick.value===""?null:LANGS[+pick.value]);
+
+let selected=null;
+const detail=document.getElementById("detail");
+function showDetail(L){
+  const col=css("--c-"+L.c);
+  detail.innerHTML="";
+  const h=document.createElement("h3"); h.textContent=L.n;
+  const cl=document.createElement("p"); cl.className="cl"; cl.textContent=CL[L.c].name;
+  const bars=document.createElement("div"); bars.className="bars";
+  AXES.forEach((a,i)=>{
+    const t=document.createElement("span"); t.textContent=a.name;
+    const b=document.createElement("div"); b.className="bar";
+    const fill=document.createElement("i"); fill.style.width=(L.p[i]*10)+"%"; fill.style.background=col; b.appendChild(fill);
+    const v=document.createElement("span"); v.textContent=L.p[i];
+    bars.append(t,b,v);
+  });
+  const p=document.createElement("p"); p.textContent=L.d;
+  const h4=document.createElement("h4"); h4.textContent="サンプルコード";
+  const cap=document.createElement("p"); cap.className="cap";
+  cap.textContent="共通例は「偶数を2乗して合計する関数」。後半は言語の特徴が出る例。";
+  const pre=document.createElement("pre"); const code=document.createElement("code");
+  code.textContent=CODE[L.n]||""; pre.appendChild(code);
+  detail.append(h,cl,bars,p,h4,cap,pre);
+}
+function select(L){
+  if(selected){selected.mesh.scale.setScalar(1);selected.el.classList.remove("sel");}
+  selected=L;
+  if(!L){detail.innerHTML='<p class="hint">点か一覧から言語を選ぶと、座標と特徴を表示します。</p>';pick.value="";return;}
+  if(hidden.has(L.c)) document.querySelectorAll(".legend button")[Object.keys(CL).indexOf(L.c)].click();
+  L.mesh.scale.setScalar(1.7); L.el.classList.add("sel");
+  pick.value=LANGS.indexOf(L); showDetail(L);
+}
+
+// camera control
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const HOME={theta:0.75,phi:1.12,r:25};
+let theta=HOME.theta, phi=HOME.phi, radius=HOME.r, spin=false;
+const spinBtn=document.getElementById("spin");
+spinBtn.setAttribute("aria-pressed",String(spin));
+spinBtn.onclick=()=>{spin=!spin;spinBtn.setAttribute("aria-pressed",String(spin));spinBtn.textContent="自動回転: "+(spin?"オン":"オフ");};
+document.getElementById("reset").onclick=()=>{theta=HOME.theta;phi=HOME.phi;radius=HOME.r;};
+
+const ptrs=new Map(); let moved=0, pinch0=0, r0=radius, W=1, H=1;
+const canvas=renderer.domElement;
+canvas.addEventListener("pointerdown",e=>{
+  canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=0;
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);r0=radius;}
+  stage.classList.add("dragging");
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!ptrs.has(e.pointerId)){hover(e);return;}
+  const p=ptrs.get(e.pointerId), dx=e.clientX-p.x, dy=e.clientY-p.y;
+  p.x=e.clientX; p.y=e.clientY; moved+=Math.abs(dx)+Math.abs(dy);
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);
+    radius=Math.min(48,Math.max(10,r0*pinch0/d));return;}
+  theta-=dx*0.008; phi=Math.min(Math.PI-0.15,Math.max(0.15,phi-dy*0.008));
+});
+const end=e=>{
+  if(ptrs.size===1 && moved<6){const L=nearest(e); select(L);}
+  ptrs.delete(e.pointerId); if(!ptrs.size) stage.classList.remove("dragging");
+};
+canvas.addEventListener("pointerup",end);
+canvas.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);stage.classList.remove("dragging");});
+canvas.addEventListener("wheel",e=>{e.preventDefault();radius=Math.min(48,Math.max(10,radius*Math.exp(e.deltaY*0.001)));},{passive:false});
+
+function screenPos(v){const s=v.clone().project(camera);return {x:(s.x+1)/2*W,y:(1-s.y)/2*H,z:s.z};}
+function nearest(e){
+  const r=canvas.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  let best=null,bd=18;
+  LANGS.forEach(L=>{if(hidden.has(L.c))return;const s=screenPos(L.v);const d=Math.hypot(s.x-mx,s.y-my);if(d<bd){bd=d;best=L;}});
+  return best;
+}
+let hovered=null;
+function hover(e){
+  const L=nearest(e);
+  if(hovered && hovered!==selected) hovered.mesh.scale.setScalar(1);
+  hovered=L; stage.classList.toggle("hovering",!!L);
+  if(L && L!==selected) L.mesh.scale.setScalar(1.35);
+}
+
+new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}).observe(stage);
+
+function place(el,v,dist){
+  const s=screenPos(v);
+  if(s.z>1){el.style.opacity=0;return;}
+  el.style.transform="translate("+s.x.toFixed(1)+"px,"+(s.y-11).toFixed(1)+"px)";
+  if(dist!==undefined) el.style.opacity=dist;
+}
+function loop(){
+  if(spin && !ptrs.size) theta+=0.0022;
+  camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));
+  camera.lookAt(0,0,0);
+  renderer.render(scene,camera);
+  LANGS.forEach(L=>{
+    if(hidden.has(L.c)){L.el.style.opacity=0;return;}
+    const d=camera.position.distanceTo(L.v);
+    const o=L===selected?1:Math.max(0.8,Math.min(1,1-(d-(radius-8))/16*0.2));
+    L.el.style.zIndex=L===selected?2000:Math.round(1000-d*10);
+    place(L.el,L.v,o);
+  });
+  axisLabels.forEach(a=>place(a.el,a.v));
+  requestAnimationFrame(loop);
+}
+applyTheme();
+loop();
+</script>
+</body>
+</html>
