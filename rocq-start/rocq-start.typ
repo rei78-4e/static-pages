@@ -1,4 +1,4 @@
-#html.elem("link", attrs: (rel: "stylesheet", href: "./style.css"))
+#html.elem("link", attrs: (rel: "stylesheet", href: "../style.css"))
 
 #set document(title: "Rocq ことはじめ")
 #set page(paper: "a4", margin: (x: 22mm, y: 24mm), numbering: "1")

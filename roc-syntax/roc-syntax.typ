@@ -1,3 +1,5 @@
+#html.elem("link", attrs: (rel: "stylesheet", href: "../style.css"))
+
 #set page(paper: "a4", margin: 2cm, numbering: "1")
 #set text(font: "Noto Serif CJK JP", size: 10pt, lang: "ja")
 #set par(leading: 0.75em, justify: true)

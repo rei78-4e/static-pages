@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><link rel="stylesheet" href="../style.css"><h2>Roc 言語 — 基礎構文とセマンティクス</h2><p>Roc は <strong>“Fast, Friendly, Functional”</strong> を掲げる静的型付きの純粋関数型言語。 すべての値はイミュータブル（再代入不可）であり、強力な型推論（Hindley-Milner ベース）を備える。 また <code>null</code> や例外（Exception）を持たず、ランタイム環境を <strong>Platform</strong> として分離する独自の設計を持つ。</p><h3>1. 値のバインディングと基本リテラル</h3><p>束縛（定義）は <code>=</code> のみ。シャドーイング（同じ名前での再定義）や再代入は禁止されている。 インデントされたブロックを作ることで、ローカルな束縛を持てる。</p><pre><code data-lang="roc">x <span style="color: #d73948">=</span> <span style="color: #b60157">5</span>
+pi <span style="color: #d73948">=</span> <span style="color: #b60157">3.14_159dec</span>            <span style="color: #74747c"># Dec 型（64bit 固定小数点・10進演算用）</span>
+byte <span style="color: #d73948">=</span> 0xffu8               <span style="color: #74747c"># 型サフィックス付き数値 (u8, i64, f64 など)</span>
+name <span style="color: #d73948">=</span> "<span style="color: #198810">Alice</span>"
+greeting <span style="color: #d73948">=</span> "<span style="color: #198810">Hi, </span><span style="color: #1d6c76">\(name)</span><span style="color: #198810">!</span>"   <span style="color: #74747c"># 文字列補間</span>
+
+<span style="color: #74747c"># ブロックスコープ（最後の式が全体の値になる）</span>
+area <span style="color: #d73948">=</span>
+    r <span style="color: #d73948">=</span> <span style="color: #b60157">10</span>
+    r <span style="color: #d73948">*</span> r <span style="color: #d73948">*</span> <span style="color: #b60157">3</span></code></pre><h3>2. 関数（ラムダ）</h3><p>関数はすべて無名関数（ラムダ）であり、<code>\</code> で定義する。これはギリシャ文字 <code>λ</code> の ASCII 表現。 関数呼び出しはカッコを使わず空白区切りで書く（複数の式を渡す場合はカッコで囲む）。</p><pre><code data-lang="roc"><span style="color: #4b69c6">add</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>a, b <span style="color: #d73948">-></span> a <span style="color: #d73948">+</span> b
+<span style="color: #4b69c6">inc</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>n <span style="color: #d73948">-></span> n <span style="color: #d73948">+</span> <span style="color: #b60157">1</span>
+
+add <span style="color: #b60157">1</span> <span style="color: #b60157">2</span>            <span style="color: #74747c"># => 3  （呼び出しは空白区切り）</span>
+inc (add <span style="color: #b60157">2</span> <span style="color: #b60157">3</span>)      <span style="color: #74747c"># => 6  （引数が式のときはカッコで優先順位を明示）</span>
+
+<span style="color: #74747c"># 複数行の関数とクロージャ</span>
+<span style="color: #4b69c6">makeAdder</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>base <span style="color: #d73948">-></span>
+    offset <span style="color: #d73948">=</span> base <span style="color: #d73948">*</span> <span style="color: #b60157">2</span>
+    <span style="color: #d73948">\</span>x <span style="color: #d73948">-></span> x <span style="color: #d73948">+</span> offset</code></pre><table><tr><td><strong>表記</strong></td><td><strong>言語 / 体系</strong></td><td><strong>特徴</strong></td></tr><tr><td><code>λx. x + 1</code></td><td>ラムダ計算</td><td>関数抽象の原点</td></tr><tr><td><code>x => x + 1</code></td><td>JavaScript / TypeScript</td><td>アロー関数</td></tr><tr><td><code>lambda x: x + 1</code></td><td>Python</td><td>単一式のみ</td></tr><tr><td><code>\x -> x + 1</code></td><td>Roc / Elm / Haskell</td><td><code>\</code> で <code>λ</code> を表現、複数行ブロック対応</td></tr></table><h3>3. パイプライン</h3><p><code>|></code> 演算子は左辺の評価結果を、右辺の関数の<strong>第1引数</strong>として渡す。 ネストした関数呼び出しを左から右（上から下）へ直感的に記述できる。</p><pre><code data-lang="roc">total <span style="color: #d73948">=</span>
+    [<span style="color: #b60157">1</span>, <span style="color: #b60157">2</span>, <span style="color: #b60157">3</span>, <span style="color: #b60157">4</span>]
+    <span style="color: #d73948">|></span> <span style="color: #d73948">List</span>.keepIf (<span style="color: #d73948">\</span>n <span style="color: #d73948">-></span> n % <span style="color: #b60157">2</span> <span style="color: #d73948">==</span> <span style="color: #b60157">0</span>)   <span style="color: #74747c"># List.keepIf [1, 2, 3, 4] (...) と同じ</span>
+    <span style="color: #d73948">|></span> <span style="color: #d73948">List</span>.map (<span style="color: #d73948">\</span>n <span style="color: #d73948">-></span> n <span style="color: #d73948">*</span> <span style="color: #b60157">10</span>)          <span style="color: #74747c"># => [20, 40]</span>
+    <span style="color: #d73948">|></span> <span style="color: #d73948">List</span>.sum                         <span style="color: #74747c"># => 60</span></code></pre><h3>4. データ構造</h3><p>Roc の主要な複合データ型は <strong>リスト</strong>、<strong>タプル</strong>、<strong>レコード</strong>、<strong>タグ</strong> の4種類。</p><pre><code data-lang="roc"><span style="color: #74747c"># 1. リスト（同一型の可変長コレクション）</span>
+nums <span style="color: #d73948">=</span> [<span style="color: #b60157">1</span>, <span style="color: #b60157">2</span>, <span style="color: #b60157">3</span>]
+moreNums <span style="color: #d73948">=</span> [<span style="color: #b60157">0</span>, ..nums, <span style="color: #b60157">4</span>]     <span style="color: #74747c"># スプレッド構文による結合 => [0, 1, 2, 3, 4]</span>
+
+<span style="color: #74747c"># 2. タプル（異なる型をまとめられる固定長コレクション）</span>
+pair <span style="color: #d73948">=</span> ("<span style="color: #198810">Roc</span>", <span style="color: #b60157">2026</span>)
+lang <span style="color: #d73948">=</span> pair.<span style="color: #b60157">0</span>                 <span style="color: #74747c"># インデックスでアクセス => "Roc"</span>
+
+<span style="color: #74747c"># 3. レコード（名前付きフィールドの集合）</span>
+person <span style="color: #d73948">=</span> { name<span style="color: #d73948">:</span> "<span style="color: #198810">Bob</span>", age<span style="color: #d73948">:</span> <span style="color: #b60157">30</span> }
+person.name                   <span style="color: #74747c"># => "Bob"</span>
+
+<span style="color: #74747c"># 4. タグ（大文字始まりの識別子＋任意のペイロード）</span>
+ok <span style="color: #d73948">=</span> <span style="color: #4b69c6">Ok</span> <span style="color: #b60157">42</span>
+err <span style="color: #d73948">=</span> <span style="color: #4b69c6">Err</span> "<span style="color: #198810">failed</span>"
+color <span style="color: #d73948">=</span> <span style="color: #4b69c6">Rgb</span> <span style="color: #b60157">255</span> <span style="color: #b60157">128</span> <span style="color: #b60157">0</span>         <span style="color: #74747c"># 複数ペイロードも可</span></code></pre><p>レコードの更新・フィールド省略記法・分割束縛（Destructuring）：</p><pre><code data-lang="roc">older <span style="color: #d73948">=</span> { person <span style="color: #d73948">&amp;</span> age<span style="color: #d73948">:</span> <span style="color: #b60157">31</span> }                  <span style="color: #74747c"># age だけ差し替えた新しいレコードを生成</span>
+<span style="color: #4b69c6">createUser</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>name, age <span style="color: #d73948">-></span> { name, age }      <span style="color: #74747c"># 同名変数ならフィールド値を省略可能</span>
+<span style="color: #4b69c6">getName</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>{ name, role <span style="color: #d73948">?</span> "<span style="color: #198810">Guest</span>" } <span style="color: #d73948">-></span> name   <span style="color: #74747c"># ? でオプショナルフィールドの既定値を指定</span></code></pre><h3>5. 制御構造とパターンマッチ</h3><p>Roc には「文（statement）」がなく、すべてが値を返す「式（expression）」。</p><p><strong>if 式</strong>（必ず <code>else</code> が必要で、両分岐の型は一致しなければならない）</p><pre><code data-lang="roc"><span style="color: #4b69c6">describe</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>n <span style="color: #d73948">-></span>
+    <span style="color: #d73948">if</span> n <span style="color: #d73948">></span> <span style="color: #b60157">0</span> <span style="color: #d73948">then</span>
+        "<span style="color: #198810">positive</span>"
+    <span style="color: #d73948">else</span> <span style="color: #d73948">if</span> n <span style="color: #d73948">&lt;</span> <span style="color: #b60157">0</span> <span style="color: #d73948">then</span>
+        "<span style="color: #198810">negative</span>"
+    <span style="color: #d73948">else</span>
+        "<span style="color: #198810">zero</span>"</code></pre><p><strong>when 式（パターンマッチ）</strong>（網羅性検査があり、全パターンの処理が必須）</p><pre><code data-lang="roc"><span style="color: #4b69c6">classify</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>x <span style="color: #d73948">-></span>
+    <span style="color: #d73948">when</span> x <span style="color: #d73948">is</span>
+        <span style="color: #b60157">0</span> | <span style="color: #b60157">1</span> <span style="color: #d73948">-></span> "<span style="color: #198810">zero or one</span>"          <span style="color: #74747c"># | で複数パターンをまとめる</span>
+        n <span style="color: #d73948">if</span> n <span style="color: #d73948">&lt;</span> <span style="color: #b60157">0</span> <span style="color: #d73948">-></span> "<span style="color: #198810">negative</span>"        <span style="color: #74747c"># if ガード条件</span>
+        n <span style="color: #d73948">-></span> <span style="color: #d73948">Num</span>.toStr n                <span style="color: #74747c"># 変数束縛（キャッチオール）</span>
+
+<span style="color: #74747c"># リストやタグの構造分解パターン</span>
+<span style="color: #4b69c6">headOrZero</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>list <span style="color: #d73948">-></span>
+    <span style="color: #d73948">when</span> list <span style="color: #d73948">is</span>
+        [] <span style="color: #d73948">-></span> <span style="color: #b60157">0</span>
+        [first, .. <span style="color: #d73948">as</span> rest] <span style="color: #d73948">-></span> first <span style="color: #d73948">+</span> <span style="color: #d73948">List</span>.len rest</code></pre><h3>6. 型システムとタグユニオン</h3><p>型推論によりアノテーションは省略可能だが、公開関数や複雑な型には明記するのが慣例。</p><pre><code data-lang="roc"><span style="color: #74747c"># 具体的な数値型ではなく Num a とすると、整数・浮動小数点の両方に使える多相関数になる</span>
+<span style="color: #4b69c6">add</span> <span style="color: #d73948">:</span> <span style="color: #d73948">Num</span> a, <span style="color: #d73948">Num</span> a <span style="color: #d73948">-></span> <span style="color: #d73948">Num</span> a
+<span style="color: #4b69c6">add</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>a, b <span style="color: #d73948">-></span> a <span style="color: #d73948">+</span> b
+
+<span style="color: #74747c"># 型エイリアス</span>
+<span style="color: #4b69c6">Person</span> <span style="color: #d73948">:</span> { name <span style="color: #d73948">:</span> <span style="color: #d73948">Str</span>, age <span style="color: #d73948">:</span> <span style="color: #d73948">U8</span> }</code></pre><p><strong>タグユニオン（構造的バリアント型）</strong></p><p>Roc では事前に <code>enum</code> 型を宣言しなくてもタグをそのまま使え、使われたタグの集合から <code>[Red, Green, Blue]</code> のような型が自動推論される（Structural Tag Union）。</p><pre><code data-lang="roc"><span style="color: #74747c"># 事前定義なしでタグを返せる（型は [Red, Green, Hex Str] と推論される）</span>
+<span style="color: #4b69c6">toHex</span> <span style="color: #d73948">:</span> [<span style="color: #4b69c6">Red</span>, <span style="color: #4b69c6">Green</span>, <span style="color: #4b69c6">Hex</span> <span style="color: #d73948">Str</span>] <span style="color: #d73948">-></span> <span style="color: #d73948">Str</span>
+<span style="color: #4b69c6">toHex</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>color <span style="color: #d73948">-></span>
+    <span style="color: #d73948">when</span> color <span style="color: #d73948">is</span>
+        <span style="color: #4b69c6">Red</span> <span style="color: #d73948">-></span> "<span style="color: #198810">#ff0000</span>"
+        <span style="color: #4b69c6">Green</span> <span style="color: #d73948">-></span> "<span style="color: #198810">#00ff00</span>"
+        <span style="color: #4b69c6">Hex</span> code <span style="color: #d73948">-></span> code</code></pre><h3>7. エラーハンドリング（<code>Result</code> と <code>?</code> 演算子）</h3><p>Roc には <code>null</code> や例外機構がない。失敗しうる処理は標準の <code>Result ok err</code>（実体は <code>[Ok ok, Err err]</code> のタグユニオン）を返す。 後置の <code>?</code> 演算子を使うと、<code>Ok</code> の中身を取り出し、<code>Err</code> の場合は即座に呼び出し元へ返せる。</p><pre><code data-lang="roc"><span style="color: #4b69c6">parseAndAdd</span> <span style="color: #d73948">:</span> <span style="color: #d73948">Str</span>, <span style="color: #d73948">Str</span> <span style="color: #d73948">-></span> <span style="color: #d73948">Result</span> <span style="color: #d73948">I64</span> [<span style="color: #4b69c6">InvalidNumStr</span>]
+<span style="color: #4b69c6">parseAndAdd</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>aStr, bStr <span style="color: #d73948">-></span>
+    a <span style="color: #d73948">=</span> <span style="color: #d73948">Str</span>.toI64 aStr <span style="color: #d73948">?</span>    <span style="color: #74747c"># Err InvalidNumStr ならここで早期リターン</span>
+    b <span style="color: #d73948">=</span> <span style="color: #d73948">Str</span>.toI64 bStr <span style="color: #d73948">?</span>
+    <span style="color: #4b69c6">Ok</span> (a <span style="color: #d73948">+</span> b)</code></pre><h3>8. テストとデバッグ（<code>expect</code> / <code>dbg</code>）</h3><p>単体テストは <code>expect</code> キーワードでソースコード内に直接記述でき、<code>roc test</code> で実行される。 <code>dbg</code> は式の値を出力しつつそのまま値を返すため、パイプラインの途中にも挿入できる。</p><pre><code data-lang="roc"><span style="color: #4b69c6">double</span> <span style="color: #d73948">=</span> <span style="color: #d73948">\</span>n <span style="color: #d73948">-></span> n <span style="color: #d73948">*</span> <span style="color: #b60157">2</span>
+
+<span style="color: #d73948">expect</span> double <span style="color: #b60157">3</span> <span style="color: #d73948">==</span> <span style="color: #b60157">6</span>
+<span style="color: #d73948">expect</span>
+    result <span style="color: #d73948">=</span> [<span style="color: #b60157">1</span>, <span style="color: #b60157">2</span>, <span style="color: #b60157">3</span>] <span style="color: #d73948">|></span> <span style="color: #d73948">dbg</span> <span style="color: #d73948">|></span> <span style="color: #d73948">List</span>.map double
+    result <span style="color: #d73948">==</span> [<span style="color: #b60157">2</span>, <span style="color: #b60157">4</span>, <span style="color: #b60157">6</span>]</code></pre><h3>9. セマンティクスと設計の要点</h3><ul><li><strong>完全なイミュータビリティと参照透過性</strong> — すべての関数は純粋関数であり、同じ引数には常に同じ値を返す。</li><li><strong>機会的インプレース更新（Opportunistic Mutation）</strong> — 言語仕様上はすべて不変データだが、コンパイラが参照カウント（が 1 であること）を静的に解析し、安全ならメモリを再確保せずインプレースで書き換えるため高速に動作する。</li><li><strong>構造的型付け（Structural Typing）</strong> — レコードもタグユニオンも名前ではなく「構造」で型が決まるため、ボイラープレートな型宣言が不要。</li><li><strong>網羅性検査（Exhaustiveness Checking）</strong> — <code>when</code> 式でタグや値の取りこぼしがあるとコンパイルエラーになる。</li><li><strong>Application と Platform の分離</strong> — メモリ管理や I/O プリミティブは <strong>Platform</strong>（Rust・Zig・C などで実装）が担い、アプリケーションコードは Platform が提供する <code>Task</code>（効果付きの処理、<code>!</code> サフィックス関数）を組み合わせて副作用を記述する。</li></ul><h3>10. 最小のアプリケーションとモジュール</h3><pre><code data-lang="roc"><span style="color: #d73948">app</span> [main] {
+<span style="color: #4b69c6">    pf</span><span style="color: #d73948">:</span> <span style="color: #d73948">platform</span> "<span style="color: #198810">https://github.com/roc-lang/basic-cli/releases/download/0.15.0/SlwdbJ-3GR7uBWQo6zlmYWNYOxnvo8r6YABXD-45UOw.tar.br</span>",
+}
+
+<span style="color: #d73948">import</span> pf.<span style="color: #4b69c6">Stdout</span>
+
+main <span style="color: #d73948">=</span>
+    <span style="color: #4b69c6">Stdout</span>.line! "<span style="color: #198810">Hello, World!</span>"</code></pre><p>参考: <a href="https://www.roc-lang.org">roc-lang.org</a> / <a href="https://www.roc-lang.org/tutorial">Roc Tutorial</a></p></body></html>
