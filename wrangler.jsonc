@@ -1,0 +1,10 @@
+{
+  "name": "static-pages",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./"
+  },
+  "routes": [
+    {"pattern": "static-pages.rei78.cc", "custom_domain": true}
+  ]
+}
