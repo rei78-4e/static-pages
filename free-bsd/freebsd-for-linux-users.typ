@@ -1,13 +1,27 @@
 // Linuxユーザーのための FreeBSD 入門
 // コンパイル: typst compile freebsd-for-linux-users.typ
 
-#set document(title: "Linuxユーザーのための FreeBSD 入門", date: datetime(year: 2026, month: 12, day: 12))
+#html.elem("link", attrs: (rel: "stylesheet", href: "../style.css"))
+
+#set document(title: "Linuxユーザーのための FreeBSD 入門", date: datetime(
+  year: 2026,
+  month: 12,
+  day: 12,
+))
 #set page(paper: "a4", margin: (x: 22mm, y: 24mm), numbering: "1")
-#set text(lang: "ja", font: ("New Computer Modern", "Noto Serif CJK JP", "Hiragino Mincho ProN", "IPAexMincho"), size: 10.5pt)
+#set text(
+  lang: "ja",
+  font: ("New Computer Modern", "Noto Serif CJK JP", "Hiragino Mincho ProN", "IPAexMincho"),
+  size: 10.5pt,
+)
 #set par(justify: true, leading: 0.8em, first-line-indent: 0pt)
 #set heading(numbering: "1.")
 #show heading: set text(font: ("Noto Sans CJK JP", "Hiragino Sans", "IPAexGothic"))
-#show heading.where(level: 1): it => { v(0.8em); it; v(0.3em) }
+#show heading.where(level: 1): it => {
+  v(0.8em)
+  it
+  v(0.3em)
+}
 #show raw: set text(font: ("DejaVu Sans Mono", "Noto Sans Mono CJK JP"), size: 9pt)
 #show raw.where(block: true): block.with(fill: luma(245), inset: 8pt, radius: 3pt, width: 100%)
 #show link: set text(fill: rgb("#1a5fb4"))
@@ -18,7 +32,10 @@
 ]
 
 #align(center)[
-  #text(size: 20pt, weight: "bold", font: ("Noto Sans CJK JP", "Hiragino Sans"))[Linuxユーザーのための FreeBSD 入門]
+  #text(size: 20pt, weight: "bold", font: (
+    "Noto Sans CJK JP",
+    "Hiragino Sans",
+  ))[Linuxユーザーのための FreeBSD 入門]
   #v(0.2em)
   #text(size: 10pt, fill: luma(90))[2026年12月12日時点 / 対象: FreeBSD 15.x]
 ]
