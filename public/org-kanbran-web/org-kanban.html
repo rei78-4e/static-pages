@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>org kanban</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#fdf7fb;color:#3d3542}
+header.top{padding:18px 22px 6px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}
+.sub{color:#8a7d90;font-size:12px;width:100%}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding:8px 22px;align-items:center}
+button,.btn{border:1px solid #e5d5e8;background:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px;color:#5b3350}
+button:hover,.btn:hover{background:#f9eef6}
+button.primary{background:#f3d9ec;border-color:#d9a8c8}
+input[type=search]{padding:8px 12px;border:1px solid #e5d5e8;border-radius:8px;width:100%;background:#fff;font-size:14px}
+#drop{cursor:pointer;margin:10px 22px;border:2px dashed #e0c4dd;border-radius:10px;padding:34px;text-align:center;color:#8a7d90;background:#fff8fc}
+#drop.over{background:#f9e8f4;border-color:#c98bb8}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;padding:8px 22px 110px;align-items:start;overflow-x:auto}
+.col{background:#fff8fc;border:1px solid #f0e0ee;border-radius:10px;padding:12px;min-height:120px}
+.col.over{outline:2px dashed #c98bb8;outline-offset:-6px}
+.col header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 10px}
+.col h2{font-size:15px;margin:0}.count{background:#f3d9ec;border-radius:8px;padding:2px 10px;font-size:12px}
+.card{background:#fff;border:1px solid #f0e6f2;border-radius:8px;padding:10px 12px;margin:0 0 9px;box-shadow:0 1px 3px rgba(120,80,120,.06);cursor:grab}
+.card.sub{margin-left:16px;background:#fffdf7}
+.card.dragging{opacity:.45}
+.title{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tag{font-size:11px;background:#f6e8f5;color:#8a4d7d;border-radius:8px;padding:2px 8px}
+.body{font-size:12px;color:#8a7d90;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:72px;overflow:hidden}
+.hidden{display:none}
+dialog{border:1px solid #e5d5e8;border-radius:10px;padding:20px;width:min(560px,92vw);color:#3d3542}
+dialog::backdrop{background:rgba(80,50,80,.25)}
+dialog label{display:block;font-size:12px;color:#8a7d90;margin:12px 0 4px}
+dialog input[type=text],dialog textarea,dialog select{width:100%;padding:9px 11px;border:1px solid #e5d5e8;border-radius:6px;font-size:14px;font-family:inherit}
+dialog textarea{min-height:130px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.row .spacer{flex:1}
+.danger{color:#b03a3a;border-color:#eccaca}
+.card{position:relative}
+.card .pick{position:absolute;top:9px;right:9px;width:17px;height:17px;accent-color:#c98bb8;cursor:pointer}
+.card.selected{outline:2px solid #c98bb8;outline-offset:-2px;background:#fdf2fa}
+.card .title{padding-right:24px}
+.card .quick{padding:7px 14px;font-size:13px}
+.card .btnrow{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.card .openbtn{padding:7px 18px;font-size:13px;font-weight:600;background:#f9eef6}
+.card{cursor:pointer}
+.card.done-card{opacity:.75}
+.card.done-card .title{color:#8a7d90}
+#selbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);justify-content:center;background:#fff;border:1px solid #e5d5e8;border-radius:9px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;box-shadow:0 6px 22px rgba(120,80,120,.22);z-index:50}
+#selbar.hidden{display:none}
+#selbar .n{font-size:13px;color:#5b3350;font-weight:600;margin-right:4px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:7px 13px}
+.seg button.on{background:#f3d9ec;border-color:#c98bb8;color:#5b3350;font-weight:600}
+#diff-body{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;background:#fff8fc;border:1px solid #f0e0ee;border-radius:7px;padding:12px}
+.diff-add{background:#e3f4e8}.diff-del{background:#fbe7e7;text-decoration:line-through}
+#diff{width:min(1120px,96vw)}
+.sbs{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sbs .cell{padding:1px 6px;border-radius:4px;min-height:1.35em}
+.sbs .ctx{grid-column:1/-1;color:#8a7d90}
+.sbs .sep{grid-column:1/-1;color:#b9a8c0}
+@media(max-width:760px){.sbs{grid-template-columns:1fr}.sbs .cell:empty{display:none}}
+.seg input[type=number]{width:64px;padding:7px 9px;border:1px solid #e5d5e8;border-radius:8px;font-size:14px}
+.col header .spacer{flex:1}
+.expandbtn{padding:3px 10px;font-size:14px;line-height:1.4}
+.board.expanded{grid-auto-columns:1fr}
+.board.expanded .col{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:9px;align-items:start}
+.board.expanded .col header{grid-column:1/-1}
+.board.expanded .card{margin:0}
+.board.expanded .card.sub{margin-left:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>org kanban</h1>
+  <div>
+    <label class="btn" for="file">Open org file</label>
+    <input id="file" type="file" accept=".org,text/plain" class="hidden">
+    <button id="add" class="hidden">+ Add card</button>
+    <button id="download" class="primary hidden">Download org</button>
+    <button id="forget" class="hidden">Forget saved</button>
+  </div>
+  <div class="sub">Load an org file and edit it as kanban columns by TODO state. Click a card to select it, Open to edit title, tags and body. Download saves the edited org file. Nothing leaves your browser.</div>
+</header>
+<div class="controls hidden" id="controls">
+  <span style="position:relative;display:block;flex:1">
+    <input id="q" type="search" placeholder="Search… :watch: / (:tag watch) / \v (:body &quot;ht+p.*&quot;)" style="padding-right:34px">
+    <button id="q-clear" title="Clear" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:none;padding:4px 8px;font-size:15px;color:#8a7d90">×</button>
+  </span>
+  <span class="sub" id="fname" style="width:auto"></span>
+  <label class="sub" style="width:auto;cursor:pointer"><input type="checkbox" id="opt-cancelled"> Show CANCELLED</label>
+</div>
+<div id="selbar" class="hidden"></div>
+<div id="drop">Drop a .org file here, or click to choose one</div>
+<main class="board hidden" id="board"></main>
+
+<dialog id="editor">
+  <strong>Edit card</strong>
+  <label>Title</label>
+  <input type="text" id="e-title">
+  <label>State (click to change)</label>
+  <div class="seg" id="e-status"></div>
+  <label>Tags (space-separated, no colons)</label>
+  <input type="text" id="e-tags" placeholder="watch buy">
+  <label>Level (number of * in heading)</label>
+  <div class="seg" id="e-level"></div>
+  <label>Body</label>
+  <textarea id="e-body"></textarea>
+  <div class="row">
+    <button class="danger" id="e-delete">Delete</button>
+    <span class="spacer"></span>
+    <button id="e-cancel">Cancel</button>
+    <button id="e-close">Close</button>
+    <button class="primary" id="e-save">Save</button>
+  </div>
+</dialog>
+
+<dialog id="diff">
+  <strong>Diff before download</strong>
+  <p class="sub" id="diff-summary"></p>
+  <div id="diff-body"></div>
+  <textarea id="diff-text" class="hidden" readonly style="width:100%;min-height:220px;margin-top:12px;padding:9px 11px;border:1px solid #e5d5e8;border-radius:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px"></textarea>
+  <div class="row">
+    <button id="diff-cancel">Back</button>
+    <button id="diff-show">Show org text</button>
+    <button id="diff-copy">Copy org</button>
+    <button class="primary" id="diff-ok">Download this</button>
+  </div>
+</dialog>
+
+<script>
+let preamble = "";          // 見出しより前の部分（#+title: など）
+let items = [];             // {level,status,title,tags,body}
+let keywords = ["TODO","DONE"];  // #+todo: から読む。| の前が未完了、後が完了
+let fileName = "inbox.org";
+let originalText = "";
+let finalNewline = true;    // 元ファイルが改行で終わっていたか
+let editingIndex = -1;
+let selected = new Set();
+let expanded; // undefined=通常表示、それ以外は大看板モードで表示中の列キー
+let lastPick = null;  // Shift連続選択の起点（表示順の位置）
+let renderOrder = [];  // 表示順のitem index列
+
+const $ = id => document.getElementById(id);
+const board = $("board"), drop = $("drop");
+
+function parseOrg(text){
+  finalNewline = text.endsWith("\n");
+  const lines = text.split("\n");
+  if (finalNewline) lines.pop();  // 末尾改行による空要素を除く
+  const pre = [];
+  items = [];
+  let cur = null;
+  // #+todo: の解析
+  for (const line of lines){
+    const m = line.match(/^#\+todo:\s*(.+)$/i);
+    if (m){
+      keywords = m[1].split(/\s+/).filter(w => w !== "|")
+        .map(w => w.replace(/\(.*\)$/,""));  // TODO(t) 形式の注釈を落とす
+    }
+  }
+  for (const line of lines){
+    const m = line.match(/^(\*+)\s+(.*)$/);
+    if (m){
+      let rest = m[2].trim();
+      let status = null;
+      for (const kw of keywords){
+        if (rest === kw || rest.startsWith(kw + " ")){
+          status = kw; rest = rest.slice(kw.length).trim(); break;
+        }
+      }
+      let tags = [], tagPad = 1;
+      const tm = rest.match(/(\s+):([A-Za-z0-9_@#%]+(?::[A-Za-z0-9_@#%]+)*):\s*$/);
+      if (tm){ tags = tm[2].split(":"); tagPad = tm[1].length; rest = rest.slice(0, tm.index).trim(); }
+      const headTail = (line.match(/\s+$/) || [""])[0];
+      cur = {level:m[1].length, status, title:rest, tags, tagPad, headTail, bodyLines:[]};
+      items.push(cur);
+    } else if (cur){
+      cur.bodyLines.push(line);
+    } else {
+      pre.push(line);
+    }
+  }
+  preamble = pre.join("\n");
+  for (const it of items){
+    // 本文末尾の空行は消さず、件数だけ覚えて書き戻す（区切りの空行を保持）
+    it.tail = 0;
+    while (it.bodyLines.length && it.bodyLines[it.bodyLines.length-1] === ""){
+      it.bodyLines.pop(); it.tail++;
+    }
+    it.body = it.bodyLines.join("\n");
+    delete it.bodyLines;
+  }
+}
+
+function serializeOrg(){
+  const lines = preamble ? preamble.split("\n") : [];
+  for (const it of items){
+    let head = "*".repeat(it.level) + " ";
+    if (it.status) head += it.status + " ";
+    head += it.title;
+    if (it.tags.length) head += " ".repeat(it.tagPad || 1) + ":" + it.tags.join(":") + ":";
+    head += it.headTail || "";
+    lines.push(head);
+    if (it.body) lines.push(...it.body.replace(/\n*$/,"").split("\n"));
+    for (let k = 0; k < (it.tail || 0); k++) lines.push("");
+  }
+  if (!lines.length) return "";
+  return lines.join("\n") + (finalNewline ? "\n" : "");
+}
+
+function columns(){
+  return [null, ...keywords];
+}
+function colName(s){ return s === null ? "No keyword" : s; }
+
+// 検索クエリ: 通常は部分一致。(and a b) (or a b) (not a) のS式も可、入れ子可。
+// フィールド指定: (:tag watch) (:title git) (:body nix) (:status todo)
+// 先頭に \v を付けると各語が正規表現になる。例: \v (:body "ht+p.*")
+// 語にスペースを含めたいときは "…" で括る。例: (and :watch: (not done))
+const QUERY_FIELDS = [":tag", ":title", ":body", ":status"];
+function parseQuery(q){
+  const toks = q.match(/\(|\)|"[^"]*"|[^\s()]+/g) || [];
+  let pos = 0;
+  function parseExpr(){
+    const t = toks[pos++];
+    if (t === undefined) return null;
+    if (t === "("){
+      const op = (toks[pos] || "").toLowerCase();
+      if (["and","or","not"].includes(op)){
+        pos++;
+        const args = [];
+        while (pos < toks.length && toks[pos] !== ")") args.push(parseExpr());
+        pos++;  // ) を消費
+        return {op, args: args.filter(Boolean)};
+      }
+      if (QUERY_FIELDS.includes(op)){
+        pos++;
+        const args = [];
+        while (pos < toks.length && toks[pos] !== ")"){
+          const a = parseExpr();
+          if (a && a.term !== undefined) args.push(a.term);
+        }
+        pos++;
+        return {field: op.slice(1), args};
+      }
+      // (term) は term そのもの。複数並んだら and 扱い
+      const args = [];
+      while (pos < toks.length && toks[pos] !== ")") args.push(parseExpr());
+      pos++;
+      const flat = args.filter(Boolean);
+      return flat.length === 1 ? flat[0] : {op:"and", args:flat};
+    }
+    if (t === ")") return null;
+    return {term: t.replace(/^"|"$/g,"")};
+  }
+  const exprs = [];
+  while (pos < toks.length){
+    const e = parseExpr();
+    if (e) exprs.push(e);
+  }
+  if (!exprs.length) return null;
+  return exprs.length === 1 ? exprs[0] : {op:"and", args:exprs};
+}
+function termMatch(pat, text, regex){
+  if (regex){
+    try { return new RegExp(pat, "i").test(text); }
+    catch { return false; }  // 壊れた正規表現は不一致扱い
+  }
+  return text.toLowerCase().includes(pat.toLowerCase());
+}
+function evalQuery(node, it, regex){
+  if (!node) return true;
+  if (node.term !== undefined){
+    const all = it.title + " " + (it.status || "") + " " +
+      it.tags.map(t => ":" + t + ":").join(" ") + " " + it.body;
+    return termMatch(node.term, all, regex);
+  }
+  if (node.field){
+    return node.args.every(a => {
+      if (node.field === "tag"){
+        const want = a.replace(/^:+|:+$/g, "");
+        return it.tags.some(t => regex ? termMatch(want, t, true)
+                                       : t.toLowerCase() === want.toLowerCase());
+      }
+      if (node.field === "status"){
+        if (regex) return termMatch(a, it.status || "", true);
+        const want = a.toLowerCase();
+        if (want === "none") return !it.status;
+        return (it.status || "").toLowerCase() === want;
+      }
+      return termMatch(a, node.field === "title" ? it.title : it.body, regex);
+    });
+  }
+  if (node.op === "and") return node.args.every(a => evalQuery(a, it, regex));
+  if (node.op === "or")  return node.args.some(a => evalQuery(a, it, regex));
+  if (node.op === "not") return !node.args.some(a => evalQuery(a, it, regex));
+  return true;
+}
+let cachedQuery = {src:null, ast:null, regex:false};
+function matchQuery(qRaw, it){
+  let q = qRaw.trim();
+  const regex = /^\\v(?=\s|\(|$)/.test(q);
+  if (regex) q = q.slice(2).trim();
+  if (!q) return true;
+  if (!q.includes("(") && !q.includes('"')){
+    const all = it.title + " " + (it.status || "") + " " +
+      it.tags.map(t => ":" + t + ":").join(" ") + " " + it.body;
+    return termMatch(q, all, regex);
+  }
+  if (cachedQuery.src !== qRaw)
+    cachedQuery = {src:qRaw, ast:parseQuery(q), regex};
+  return evalQuery(cachedQuery.ast, it, cachedQuery.regex);
+}
+
+function boardColumns(showCancelled){
+  const cols = columns()
+    .filter(st => (st !== "CANCELLED" || showCancelled) &&
+                  items.some(it => it.status === st))
+    .map(st => ({key: st, label: colName(st),
+                 list: items.map((it,i)=>[it,i]).filter(([it]) => it.status === st)}));
+  return cols.length ? cols
+    : columns().map(st => ({key: st, label: colName(st), list: []}));
+}
+
+function render(){
+  board.innerHTML = "";
+  renderOrder = [];
+  const q = $("q").value;
+  const showCancelled = $("opt-cancelled").checked;
+  let visibleCols = boardColumns(showCancelled);
+  if (expanded !== undefined){
+    const hit = visibleCols.filter(c => c.key === expanded);
+    if (hit.length) visibleCols = hit;
+    else expanded = undefined; // 表示中の列が消えたら通常表示に戻す
+  }
+  board.classList.toggle("expanded", expanded !== undefined);
+  for (const {key, label, list} of visibleCols){
+    const col = document.createElement("section");
+    col.className = "col";
+    const head = document.createElement("header");
+    const h2 = document.createElement("h2"); h2.textContent = label;
+    const spacer = document.createElement("span"); spacer.className = "spacer";
+    const count = document.createElement("span"); count.className = "count"; count.textContent = list.length;
+    const exp = document.createElement("button");
+    exp.className = "expandbtn";
+    const isExp = expanded !== undefined && expanded === key;
+    exp.textContent = isExp ? "⤡" : "⤢";
+    exp.title = isExp ? "Back to all columns" : "Expand this column";
+    exp.addEventListener("click", () => {
+      expanded = isExp ? undefined : key;
+      if (expanded !== undefined){
+        // 大看板で見えなくなる列の選択を一括操作に残さない
+        const keep = new Set(list.map(([,i]) => i));
+        selected = new Set([...selected].filter(i => keep.has(i)));
+        lastPick = null;
+      }
+      render();
+    });
+    head.append(h2, spacer, count);
+    head.appendChild(exp);
+    col.appendChild(head);
+    for (const [it,i] of list){
+      const card = document.createElement("article");
+      card.className = "card" + (it.level > 1 ? " sub" : "");
+      card.dataset.index = i;
+      let matches = true;
+      if (q){
+        matches = matchQuery(q, it);
+        if (!matches) card.classList.add("hidden");
+      }
+      // Shift連続選択の対象は、検索で見えているカードだけ
+      if (matches) renderOrder.push(i);
+      const pick = document.createElement("input");
+      pick.type = "checkbox"; pick.className = "pick";
+      pick.checked = selected.has(i);
+      if (pick.checked) card.classList.add("selected");
+      pick.addEventListener("click", e => {
+        e.stopPropagation();
+        const pos = renderOrder.indexOf(i);
+        if (e.shiftKey && lastPick !== null && lastPick !== pos){
+          const [a,b] = [Math.min(lastPick,pos), Math.max(lastPick,pos)];
+          for (let k=a;k<=b;k++) selected.add(renderOrder[k]);
+        } else {
+          if (pick.checked) selected.add(i); else selected.delete(i);
+        }
+        lastPick = pos;
+        render();
+      });
+      card.appendChild(pick);
+      const title = document.createElement("div");
+      title.className = "title"; title.textContent = it.title;
+      card.appendChild(title);
+      const isDone = it.status === "DONE";
+      if (isDone) card.classList.add("done-card");
+      if (!isDone && it.tags.length){
+        const meta = document.createElement("div"); meta.className = "meta";
+        for (const t of it.tags){
+          const s = document.createElement("span"); s.className = "tag"; s.textContent = ":" + t + ":";
+          meta.appendChild(s);
+        }
+        card.appendChild(meta);
+      }
+      if (!isDone && it.body.trim()){
+        const b = document.createElement("div"); b.className = "body"; b.textContent = it.body;
+        card.appendChild(b);
+      }
+      const btnrow = document.createElement("div");
+      btnrow.className = "btnrow";
+      const open = document.createElement("button");
+      open.className = "openbtn";
+      open.textContent = "Open";
+      open.addEventListener("click", e => { e.stopPropagation(); openEditor(i); });
+      btnrow.appendChild(open);
+      if (it.status === "TODO" || isDone){
+        const q = document.createElement("button");
+        q.className = "quick";
+        q.textContent = isDone ? "↩ Back to TODO" : "✓ DONE";
+        q.addEventListener("click", e => {
+          e.stopPropagation();
+          it.status = isDone ? "TODO" : "DONE";
+          selected.clear(); lastPick = null;
+          render();
+        });
+        btnrow.appendChild(q);
+      }
+      card.appendChild(btnrow);
+      card.addEventListener("dblclick", e => { e.preventDefault(); openEditor(i); });
+      card.addEventListener("click", e => {
+        if (window.getSelection && String(window.getSelection()).length) return;
+        if (e.shiftKey && lastPick !== null){
+          const pos = renderOrder.indexOf(i);
+          const [a,b] = [Math.min(lastPick,pos), Math.max(lastPick,pos)];
+          for (let k=a;k<=b;k++) selected.add(renderOrder[k]);
+          lastPick = pos;
+        } else {
+          if (selected.has(i)) selected.delete(i); else selected.add(i);
+          lastPick = renderOrder.indexOf(i);
+        }
+        render();
+      });
+      col.appendChild(card);
+    }
+    board.appendChild(col);
+  }
+  renderSelbar();
+  persist();
+}
+
+function renderSelbar(){
+  const bar = $("selbar");
+  // 消えたindexを掃除
+  selected = new Set([...selected].filter(i => items[i]));
+  if (!selected.size){ bar.classList.add("hidden"); bar.innerHTML=""; return; }
+  bar.classList.remove("hidden");
+  bar.innerHTML = "";
+  const n = document.createElement("span");
+  n.className = "n"; n.textContent = selected.size + " selected";
+  bar.appendChild(n);
+  for (const s of columns()){
+    const b = document.createElement("button");
+    b.textContent = "→ " + colName(s);
+    b.addEventListener("click", () => {
+      for (const i of selected) items[i].status = s;
+      selected.clear(); lastPick = null; render();
+    });
+    bar.appendChild(b);
+  }
+  const del = document.createElement("button");
+  del.className = "danger"; del.textContent = "Delete";
+  del.addEventListener("click", () => {
+    if (!confirm(`Delete ${selected.size} selected card(s)?`)) return;
+    items = items.filter((_,i) => !selected.has(i));
+    selected.clear(); lastPick = null; render();
+  });
+  bar.appendChild(del);
+  const clear = document.createElement("button");
+  clear.textContent = "Clear selection";
+  clear.addEventListener("click", () => { selected.clear(); render(); });
+  bar.appendChild(clear);
+}
+
+// IndexedDBに作業状態を保存して、リロードしても続きから開けるようにする
+const idb = {
+  db: null,
+  open(){
+    return new Promise((res, rej) => {
+      if (this.db) return res(this.db);
+      const req = indexedDB.open("org-kanban", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("state");
+      req.onsuccess = () => { this.db = req.result; res(this.db); };
+      req.onerror = () => rej(req.error);
+    });
+  },
+  async put(key, val){
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction("state", "readwrite");
+      tx.objectStore("state").put(val, key);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  },
+  async get(key){
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const req = db.transaction("state").objectStore("state").get(key);
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  },
+  async del(key){
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction("state", "readwrite");
+      tx.objectStore("state").delete(key);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+};
+let saveTimer = null;
+function persist(){
+  if (!items.length && !originalText) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    idb.put("current", {fileName, originalText, preamble, keywords, items, finalNewline})
+       .catch(e => console.warn("save failed", e));
+  }, 300);
+}
+
+function loadText(text, name){
+  fileName = name || "inbox.org";
+  originalText = text;
+  selected.clear(); lastPick = null;
+  parseOrg(text);
+  drop.classList.add("hidden");
+  board.classList.remove("hidden");
+  $("controls").classList.remove("hidden");
+  $("add").classList.remove("hidden");
+  $("download").classList.remove("hidden");
+  $("forget").classList.remove("hidden");
+  $("fname").textContent = fileName + " (" + items.length + " headings)";
+  render();
+}
+
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (f) loadText(await f.text(), f.name);
+});
+["dragover","dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("drop", async e => {
+  const f = e.dataTransfer.files[0];
+  if (f) loadText(await f.text(), f.name);
+});
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", async e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f && board.classList.contains("hidden") === false) loadText(await f.text(), f.name);
+});
+$("q").addEventListener("input", () => { lastPick = null; render(); });
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter"){ render(); $("q").blur(); }
+});
+// Ctrl+A: 検索にかかっている（表示中の）カードを全選択。入力欄の中では通常動作
+document.addEventListener("keydown", e => {
+  const t0 = e.target;
+  const typing = t0 && (t0.tagName === "INPUT" || t0.tagName === "TEXTAREA" || t0.isContentEditable);
+  if (!typing && e.key === "o" && !e.ctrlKey && !e.metaKey && !e.altKey && !drop.classList.contains("hidden")){
+    e.preventDefault();
+    $("file").click();
+    return;
+  }
+  if (!typing && !board.classList.contains("hidden") &&
+      !$("editor").open && !$("diff").open &&
+      ((e.ctrlKey && e.key.toLowerCase() === "f") || e.key === "/")){
+    e.preventDefault();
+    $("q").focus(); $("q").select();
+    return;
+  }
+  if (e.key === "Escape" && expanded !== undefined && !$("editor").open && !$("diff").open){
+    expanded = undefined; render(); return;
+  }
+  if (e.key === "Escape" && selected.size && !$("editor").open && !$("diff").open){
+    selected.clear(); lastPick = null; render(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a"){
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    if (board.classList.contains("hidden") || $("editor").open || $("diff").open) return;
+    e.preventDefault();
+    // フィールド外（検索で隠れた分）の古い選択を残さない
+    selected.clear(); lastPick = null;
+    const q = $("q").value;
+    // 大看板モードでは表示中の列だけがフィールド
+    let field = null;
+    if (expanded !== undefined){
+      const col = boardColumns($("opt-cancelled").checked).find(c => c.key === expanded);
+      field = new Set(col ? col.list.map(([,i]) => i) : []);
+    }
+    items.forEach((it,i) => {
+      if (field && !field.has(i)) return;
+      if (it.status === "CANCELLED" && !$("opt-cancelled").checked) return;
+      if (!q) { selected.add(i); return; }
+      if (matchQuery(q, it)) selected.add(i);
+    });
+    render();
+  }
+});
+$("opt-cancelled").addEventListener("change", () => { lastPick = null; render(); });
+$("q-clear").addEventListener("click", () => { $("q").value = ""; lastPick = null; render(); $("q").focus(); });
+
+function lineDiff(aText, bText){
+  const a = aText.split("\n"), b = bText.split("\n");
+  const n = a.length, m = b.length;
+  const dp = Array.from({length:n+1}, () => new Uint32Array(m+1));
+  for (let i=n-1;i>=0;i--) for (let j=m-1;j>=0;j--)
+    dp[i][j] = a[i]===b[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const out = []; let i=0, j=0;
+  while (i<n && j<m){
+    if (a[i]===b[j]){ out.push([" ",a[i]]); i++; j++; }
+    else if (dp[i+1][j] >= dp[i][j+1]){ out.push(["-",a[i]]); i++; }
+    else { out.push(["+",b[j]]); j++; }
+  }
+  while (i<n) out.push(["-",a[i++]]);
+  while (j<m) out.push(["+",b[j++]]);
+  return out;
+}
+
+$("download").addEventListener("click", () => {
+  $("diff-text").classList.add("hidden");
+  const now = serializeOrg();
+  const diff = lineDiff(originalText, now);
+  const changed = diff.filter(([k]) => k !== " ");
+  const body = $("diff-body");
+  body.innerHTML = "";
+  if (!changed.length){
+    $("diff-summary").textContent = "No changes. You can download as-is.";
+  } else {
+    const add = changed.filter(([k])=>k==="+").length;
+    const del = changed.filter(([k])=>k==="-").length;
+    $("diff-summary").textContent = `+${add} / -${del} lines (showing 2 lines of context)`;
+    const show = new Set();
+    diff.forEach(([k],idx)=>{ if (k!==" ") for (let d=-2;d<=2;d++) show.add(idx+d); });
+    const grid=document.createElement("div"); grid.className="sbs";
+    body.appendChild(grid);
+    const cell=(text,cls)=>{const d=document.createElement("div");d.className="cell "+cls;d.textContent=text;grid.appendChild(d);};
+    let last=-2, i=0;
+    while (i<diff.length){
+      if (!show.has(i)){ i++; continue; }
+      if (i>last+1) cell("…","sep");
+      const [k,line]=diff[i];
+      if (k===" "){ cell("  "+line,"ctx"); last=i; i++; }
+      else {
+        // 連続する削除と追加を左右に並べる
+        const dels=[], adds=[];
+        while (i<diff.length && diff[i][0]==="-" && show.has(i)){ dels.push(diff[i][1]); last=i; i++; }
+        while (i<diff.length && diff[i][0]==="+" && show.has(i)){ adds.push(diff[i][1]); last=i; i++; }
+        const rows=Math.max(dels.length,adds.length);
+        for (let r=0;r<rows;r++){
+          cell(dels[r]!==undefined?"- "+dels[r]:"", dels[r]!==undefined?"diff-del":"");
+          cell(adds[r]!==undefined?"+ "+adds[r]:"", adds[r]!==undefined?"diff-add":"");
+        }
+      }
+    }
+  }
+  $("diff").showModal();
+});
+$("diff-cancel").addEventListener("click", () => $("diff").close());
+$("diff-show").addEventListener("click", () => {
+  const ta = $("diff-text");
+  ta.value = serializeOrg();
+  ta.classList.remove("hidden");
+  ta.focus(); ta.select();
+});
+$("diff-ok").addEventListener("click", async () => {
+  const text = serializeOrg();
+  const markSaved = () => { originalText = text; persist(); $("diff").close(); };
+  // 対応ブラウザでは保存先を直接選べる（上書きも可）
+  if (window.showSaveFilePicker){
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{description: "Org file", accept: {"text/plain": [".org"]}}]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      markSaved();
+      return;
+    } catch(e){
+      if (e.name === "AbortError") return;  // ユーザーがキャンセル
+      // iframe等の制限で使えない場合は下の通常ダウンロードへ
+    }
+  }
+  const blob = new Blob([text], {type:"application/octet-stream"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  // ダウンロードが止まる環境（iframe等）でも書き戻せるよう、全文を表示しておく
+  const ta = $("diff-text");
+  ta.value = text;
+  ta.classList.remove("hidden");
+  ta.focus(); ta.select();
+});
+$("diff-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(serializeOrg());
+    $("diff-copy").textContent = "Copied!";
+    setTimeout(() => $("diff-copy").textContent = "Copy org", 1500);
+  } catch(e){
+    alert("Copy failed: " + e.message);
+  }
+});
+
+$("add").addEventListener("click", () => {
+  items.push({level:1, status:keywords[0] || null, title:"New card", tags:[], body:""});
+  render();
+  openEditor(items.length - 1);
+});
+
+function openEditor(i){
+  editingIndex = i;
+  const it = items[i];
+  $("e-title").value = it.title;
+  renderStatusSeg();
+  $("e-tags").value = it.tags.join(" ");
+  renderLevelSeg();
+  $("e-body").value = it.body;
+  $("editor").showModal();
+}
+function renderStatusSeg(){
+  const seg = $("e-status");
+  seg.innerHTML = "";
+  const it = items[editingIndex];
+  for (const s of columns()){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = colName(s);
+    if (s === it.status) b.classList.add("on");
+    b.addEventListener("click", () => {
+      it.status = s;
+      renderStatusSeg();
+      render();
+    });
+    seg.appendChild(b);
+  }
+}
+function renderLevelSeg(){
+  const seg = $("e-level");
+  seg.innerHTML = "";
+  const it = items[editingIndex];
+  for (let lv=1; lv<=6; lv++){
+    const b=document.createElement("button");
+    b.type="button"; b.textContent=lv;
+    if (it.level===lv) b.classList.add("on");
+    b.addEventListener("click",()=>{ it.level=lv; renderLevelSeg(); render(); });
+    seg.appendChild(b);
+  }
+  const n=document.createElement("input");
+  n.type="number"; n.min="1"; n.placeholder="n";
+  if (it.level>6) n.value=it.level;
+  n.addEventListener("input",()=>{
+    const v=parseInt(n.value,10);
+    if (v>=1){ it.level=v; render(); }
+  });
+  n.addEventListener("blur",renderLevelSeg);
+  seg.appendChild(n);
+}
+// 入力はフォーカスが外れた時点で即反映（常時セーブ）
+function applyEditor(){
+  const it = items[editingIndex];
+  if (!it) return;
+  it.title = $("e-title").value.trim() || it.title;
+  it.tags = $("e-tags").value.split(/[\s:]+/).filter(Boolean);
+  it.body = $("e-body").value.replace(/\n*$/,"");
+  render();
+}
+for (const id of ["e-title","e-tags","e-body"]){
+  $(id).addEventListener("blur", applyEditor);
+  $(id).addEventListener("input", applyEditor);
+}
+// ダイアログの外（隙間）クリックで保存して閉じる。
+// 本文の文字列選択を外までドラッグしたときは閉じない（mousedownが内側なら無視）
+let editorDownInside = false;
+$("editor").addEventListener("mousedown", e => {
+  const r = $("editor").getBoundingClientRect();
+  editorDownInside = e.clientX >= r.left && e.clientX <= r.right &&
+                     e.clientY >= r.top && e.clientY <= r.bottom;
+});
+$("editor").addEventListener("click", e => {
+  const r = $("editor").getBoundingClientRect();
+  const inside = e.clientX >= r.left && e.clientX <= r.right &&
+                 e.clientY >= r.top && e.clientY <= r.bottom;
+  if (inside || editorDownInside) return;
+  applyEditor(); $("editor").close();
+  selected.clear(); lastPick = null; render();
+});
+// Escで閉じたときも選択は外す（入力はinput時点で反映済み）
+$("editor").addEventListener("close", () => {
+  if (selected.size){ selected.clear(); lastPick = null; render(); }
+});
+for (const id of ["e-cancel","e-close","e-save"]){
+  $(id).addEventListener("click", () => {
+    applyEditor(); $("editor").close();
+    selected.clear(); lastPick = null; render();
+  });
+}
+$("e-delete").addEventListener("click", () => {
+  if (!confirm(`Delete "${items[editingIndex].title}"?`)) return;
+  items.splice(editingIndex, 1);
+  $("editor").close();
+  selected.clear(); lastPick = null;
+  render();
+});
+
+$("forget").addEventListener("click", async () => {
+  if (!confirm("Forget the saved state? Unsaved edits in the browser will be lost.")) return;
+  await idb.del("current").catch(()=>{});
+  location.reload();
+});
+
+// 保存済み状態があれば復元
+(async () => {
+  try {
+    const saved = await idb.get("current");
+    if (saved && saved.items && saved.items.length){
+      fileName = saved.fileName || "inbox.org";
+      originalText = saved.originalText || "";
+      preamble = saved.preamble || "";
+      keywords = saved.keywords || keywords;
+      finalNewline = saved.finalNewline !== false;
+      items = saved.items;
+      drop.classList.add("hidden");
+      board.classList.remove("hidden");
+      $("controls").classList.remove("hidden");
+      $("add").classList.remove("hidden");
+      $("download").classList.remove("hidden");
+      $("forget").classList.remove("hidden");
+      $("fname").textContent = fileName + " (" + items.length + " headings, restored)";
+      render();
+    }
+  } catch(e){ console.warn("restore failed", e); }
+})();
+</script>
+</body>
+</html>
