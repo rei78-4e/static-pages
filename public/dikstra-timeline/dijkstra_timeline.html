@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijkstraと言語の年表（拡大版）</title>
+<meta name="claude:search" content="Edsger Dijkstraの生涯と、Lisp・ALGOL・C・Haskellなど主要な言語やソフトウェアの登場時期を並べた、ズームできる横長の年表。ホイール、ピンチ、ボタンで拡大すると項目が増え、項目をクリックすると説明が出る。timeline, semantic zoom, 計算機科学史。">
+<style>
+:root{--bg:#fff;--fg:#1f1f1e;--mut:#6b6b68;--line:#d9d8d3;--card:#f5f4f0;--d:#534AB7;--s:#0F6E56;--p:#6b6b68}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1b;--fg:#ecebe6;--mut:#a3a29c;--line:#3a3a37;--card:#262625;--d:#AFA9EC;--s:#5DCAA5;--p:#b3b3b0}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 12px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1 style="font-size:20px;font-weight:500;margin:0 0 4px">Dijkstraと言語の年表</h1>
+<p style="margin:0 0 12px;color:var(--mut);font-size:14px">ホイール・ピンチ・ボタンで拡大すると項目が増えます。ドラッグで移動、項目のクリックで説明を表示します。月まで分かっている項目だけが正確な位置で、他は年内の位置が目安です。</p>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px;font-size:14px}
+.bar label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
+.ctl input[type=range]{flex:1;min-width:120px;max-width:260px}
+#lv{color:var(--mut);min-width:6.5em}
+</style>
+<div class="bar">
+<label><input type="checkbox" id="cD" checked><span class="sw" style="background:var(--d)"></span>Dijkstra</label>
+<label><input type="checkbox" id="cS" checked><span class="sw" style="background:var(--s)"></span>言語・ソフトウェア</label>
+<label><input type="checkbox" id="cP" checked><span class="sw" style="background:var(--p)"></span>同時代の人物・業績</label>
+</div>
+<div class="ctl">
+<button id="zo" aria-label="縮小">−</button>
+<input type="range" id="zs" min="0" max="100" value="0" aria-label="拡大率">
+<button id="zi" aria-label="拡大">＋</button>
+<span id="lv"></span>
+<button id="j0">全体</button>
+<button id="j1">1958 Lisp</button>
+<button id="j2">1968 GOTO</button>
+<button id="j3">1972 C・Smalltalk</button>
+</div>
+
+<style>
+#stage{position:relative;height:470px;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage:active{cursor:grabbing}
+#stage text{font:13px system-ui,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;fill:var(--fg)}
+#stage text.yr{font-size:11px;fill:var(--mut)}
+#stage .hit{fill:transparent;cursor:pointer}
+</style>
+<div id="stage" tabindex="0"><svg id="svg" width="100%" height="470" role="img" aria-label="Dijkstraと主要な言語の年表"></svg></div>
+
+<style>
+#detail{margin-top:10px;padding:12px 14px;background:var(--card);border-radius:12px;min-height:84px}
+#detail .y{font-size:13px;color:var(--mut)}
+#detail .t{font-weight:500;font-size:16px}
+#detail .lk{margin-top:6px;font-size:13px;color:var(--mut)}
+#detail .lk a{color:var(--d);text-underline-offset:2px}
+</style>
+<div id="detail"><span style="color:var(--mut)">項目をクリックすると説明が出ます。</span></div>
+
+<script>
+const D=[
+['D',1930.36,1,'誕生','5月11日、ロッテルダムに生まれる。父は化学者、母は数学者。'],
+['D',1951,3,'ケンブリッジの講習','ケンブリッジのプログラミング講習に参加し、この分野に進むきっかけを得る。'],
+['D',1952,1,'オランダ初のプログラマー','van Wijngaardenに誘われ、アムステルダムの数学センターで働き始める。'],
+['D',1956,3,'ライデン大学修了','数学と理論物理学を修了。'],
+['D',1956,1,'最短経路アルゴリズム考案','のちに本人は、買い物中に約20分で考えたと回想している。'],
+['D',1957,3,'結婚','Ria Debetsと結婚。職業欄にプログラマーと書けず、理論物理学者と書いたという逸話がある。'],
+['D',1958,2,'ALGOL委員会','ALGOL 60の定義に関わる会議に参加（1958〜60年）。'],
+['D',1959,2,'最短経路の論文','グラフに関する2つの問題を扱う短い論文を発表。'],
+['D',1960,1,'ALGOL 60コンパイラ','Zonneveldと、最初の実用的なALGOL 60コンパイラを完成させる。'],
+['D',1962,2,'アイントホーフェンへ','アイントホーフェン工科大学に移る（〜1973年）。'],
+['D',1965,1,'協調する逐次プロセス','相互排除問題を扱う論文（EWD123）。並行プログラミングの出発点。'],
+['D',1965,3,'食事する哲学者','資源の取り合いを示す例題として提示。のちにHoareが哲学者の形に整えた。'],
+['D',1968,1,'THE OSとセマフォ','層構造で設計したOS。セマフォによる同期を使う。'],
+['D',1968.2,1,'GOTO有害論','CACMへの手紙。構造化プログラミング論争のきっかけになった。'],
+['D',1972,1,'チューリング賞','受賞講演は『The Humble Programmer』。'],
+['D',1972.5,2,'Structured Programming','DahlとHoareとの共著。'],
+['D',1973,2,'Burroughsのフェロー','ニューネンの自宅からEWDを送るようになる。'],
+['D',1974,3,'自己安定化','自己安定システムの論文。分散計算の重要概念になる。'],
+['D',1975,2,'guarded commands','非決定性を扱うguarded commandsを提示。'],
+['D',1976,2,'A Discipline of Programming','プログラムを導出する手法を体系化した著書。'],
+['D',1982,3,'コンピュータ・パイオニア賞','IEEE Computer Societyから授与。'],
+['D',1984,1,'UTオースティンへ','シュルンベルジャー講座の教授に就任（〜1999年）。'],
+['D',1987.03,3,'EWD1000','1987年1月11日付。手書き原稿が1000本に達する。'],
+['D',1989,3,'SIGCSE教育賞','計算機科学教育への貢献で受賞。'],
+['D',1994,3,'ACM Fellow','ACMフェローに選ばれる。'],
+['D',1999.85,2,'退職','11月に退職し、名誉教授になる。'],
+['D',2000.4,3,'記念シンポジウム','5月12〜13日、「In Pursuit of Simplicity」が開かれる。'],
+['D',2002.6,1,'死去','8月6日、ニューネンの自宅で癌により死去。'],
+['D',2003,3,'Dijkstra賞に改称','分散計算の影響論文賞が、彼の名を冠した賞に改称された。'],
+['S',1957,1,'FORTRAN','Backusらによる、最初期の高水準言語。'],
+['S',1958,1,'Lisp','McCarthy（MIT）。S式とガベージコレクションを持つ。'],
+['S',1959,2,'COBOL','事務処理向けの言語。'],
+['S',1960,1,'ALGOL 60','ブロック構造と再帰を備え、後続言語の祖先になった。'],
+['S',1960.3,3,'Lispの論文','McCarthyが、Lispの理論的な基礎となる論文をCACMに発表。'],
+['S',1962,2,'Simula','DahlとNygaard。クラスの概念を導入（Simula 67で整備）。'],
+['S',1964.37,2,'BASIC','初心者向けに作られた言語。'],
+['S',1964.5,3,'PL/I','IBMが作った汎用言語。'],
+['S',1968,3,'ALGOL 68','ALGOL 60の後継。'],
+['S',1969,2,'Unix','Thompsonらがベル研究所で開発を始める。'],
+['S',1970,2,'Pascal','Wirthによる、教育向けの構造化言語。'],
+['S',1972,1,'C','Ritchieがベル研究所で開発。'],
+['S',1972.2,1,'Smalltalk','Kayらが Xerox PARC で開発。オブジェクト指向の代表。'],
+['S',1972.4,2,'Prolog','論理プログラミングの言語。'],
+['S',1973,2,'ML','Milnerによる関数型言語。型推論を持つ。'],
+['S',1975,2,'Scheme','SteeleとSussmanによるLispの方言。'],
+['S',1976,2,'Emacs','Stallmanらが作った、Emacsの最初の版。'],
+['S',1980,3,'Smalltalk-80','Smalltalkの広く公開された版。'],
+['S',1980.4,3,'Ada','米国防総省向けに設計された言語。'],
+['S',1983,3,'Standard ML','MLの標準化。'],
+['S',1984,2,'Common Lisp','Lispの方言を統一する仕様。'],
+['S',1984.7,3,'GNU Emacs','開発開始（初公開は1985年）。'],
+['S',1985,2,'C++','Stroustrupによる、Cの拡張。'],
+['S',1987.96,3,'Perl','Wallによるスクリプト言語。'],
+['S',1990,2,'Haskell','純粋関数型言語の標準として作られた。'],
+['S',1991,2,'Python','van Rossumによる言語。'],
+['S',1991.65,3,'Linux','Torvaldsが公開を始めたカーネル。'],
+['S',1995.4,2,'Java','Sun Microsystemsが公開。'],
+['S',1995.95,3,'JavaScript','ブラウザ向けのスクリプト言語。'],
+['S',1996,2,'OCaml','MLの系統に属する言語。'],
+['S',2007.8,3,'Clojure','JVM上で動くLisp。'],
+['S',2009.87,3,'Go','Googleが公開した言語。'],
+['S',2010,3,'Rust','Mozillaが公開した言語。'],
+['P',1927.68,2,'McCarthy生まれ','Lispの作者。'],
+['P',1928.82,3,'Naur生まれ','ALGOL 60報告の編集者。'],
+['P',1934.03,2,'Hoare生まれ','Quicksort、Hoare論理、CSPの提案者。'],
+['P',1934.12,3,'Wirth生まれ','PascalやModulaの設計者。'],
+['P',1938.03,2,'Knuth生まれ','『The Art of Computer Programming』の著者。'],
+['P',1940.38,1,'Alan Kay生まれ','Smalltalkの中心的な設計者。Dijkstraより10歳下。'],
+['P',1941.69,3,'Ritchie生まれ','C言語とUnixの開発者。'],
+['P',1943.09,3,'Thompson生まれ','Unixの開発者。'],
+['P',1950.99,3,'Stroustrup生まれ','C++の設計者。'],
+['P',1968.5,2,'TAOCP第1巻','Knuthが『The Art of Computer Programming』第1巻を刊行。'],
+['P',1969.5,3,'Hoare論理','プログラムの正しさを示す公理的な体系。'],
+['P',1978.5,3,'CSP','Hoareが通信する逐次プロセスを提示。'],
+['P',1966,3,'Böhm–Jacopiniの定理','3つの制御構造だけで任意のプログラムを書けると示した論文。GOTO論争の理論的背景。'],
+['D',1970,2,'Notes on Structured Programming','構造化プログラミングの考え方をまとめた長めの原稿（EWD249）。'],
+['D',1971,3,'階層的な逐次プロセス','食事する哲学者が論文として掲載された（EWD310）。'],
+['D',1971.5,3,'プログラミング入門の原稿','「A short introduction to the art of programming」（EWD316）。'],
+['D',1975.4,3,'傷つく真実の伝え方','「How do we tell truths that might hurt?」（EWD498）。計算機科学への辛口の箴言集。'],
+['D',1984.2,3,'計算機科学への脅威','擬人化への批判などを述べた原稿（EWD898）。潜水艦の発言の出典と思われる。'],
+['D',1985.5,3,'ヴリッシンゲンの取材','Rogier van Vlissingenによるインタビュー。Dijkstraの計算機科学観が語られる。'],
+['D',1988.8,3,'教育の厳しさ','「On the cruelty of really teaching computing science」（EWD1036）。'],
+['D',1990.5,3,'Predicate Calculus and Program Semantics','Scholtenとの共著。述語計算によるプログラムの意味論。'],
+['D',2000.9,3,'ソフトウェア工学への回答','「Answers to questions from students of software engineering」（EWD1305）。'],
+['D',2002.9,2,'人物像の文献','追悼文、評伝、同僚たちの証言集。'],
+['P',1971.3,3,'Wirthの段階的詳細化','「Program Development by Stepwise Refinement」。トップダウン設計の古典。'],
+['P',1974.5,3,'KnuthのGOTO論文','「Structured Programming with go to Statements」。GOTO論争へのKnuthの応答。'],
+['P',1975.4,3,'Mythical Man-Month','Brooksによる、ソフトウェア開発管理の古典。'],
+['P',1977.8,3,'Backusのチューリング賞講演','「Can Programming Be Liberated from the von Neumann Style?」。関数型の流れに影響。'],
+['D',1967.8,4,'SOSPでTHEを発表','第1回SOSP（1967年10月、Gatlinburg）でTHEシステムを発表。'],
+['D',1965.7,4,'並行制御の解','CACMに「Solution of a Problem in Concurrent Programming Control」を発表（1965年9月）。相互排除のアルゴリズム。'],
+['D',1969.8,4,'テストの限界','「テストはバグの存在を示せても、不在は示せない」という趣旨の主張。NATO会議報告（1969年）などで知られる。'],
+['P',1968.8,4,'NATOソフトウェア工学会議','ドイツのガルミッシュで開催（1968年10月）。「ソフトウェア危機」が議論された。'],
+['P',1969.83,4,'ARPANET最初の通信','1969年10月29日、UCLAとSRIの間で最初のメッセージが送られた。'],
+['P',1971.87,4,'Intel 4004','Intelが初の商用マイクロプロセッサを発表（1971年11月）。'],
+['S',1962.5,4,'APL','Iversonの著書『A Programming Language』（1962年）。配列を扱う記法。'],
+['S',1962.2,4,'LISP 1.5','『LISP 1.5 Programmer\'s Manual』（1962年）。Lispの最初の広く使われた版。'],
+['S',1967.3,4,'BCPL','Richardsによる言語。Cの祖先の一つ。'],
+['S',1970.2,4,'B言語','Thompsonが作った言語。Cの直接の前身。'],
+['S',1970.6,4,'Forth','Mooreによるスタック指向の言語。'],
+['S',1978.3,4,'Modula-2','PascalにつづくWirthの言語。モジュールを持つ。'],
+['S',1984.4,4,'Objective-C','CにSmalltalk風のメッセージ送信を加えた言語。'],
+['S',1986.4,4,'Erlang','Ericssonで生まれた、並行処理向けの言語。'],
+['S',1989.5,4,'Coq','型理論に基づく証明支援系。'],
+['S',1993.5,4,'Lua','ブラジルで生まれた、組み込み向けの小さなスクリプト言語。'],
+['S',1995.5,4,'PHP','Webページ向けに生まれたスクリプト言語。'],
+['S',1995.6,4,'Ruby','まつもとゆきひろによる言語。'],
+['S',1999.1,4,'Haskell 98','Haskellの安定した仕様。'],
+].map((a,i)=>({i,c:a[0],y:a[1],l:a[2],t:a[3],d:a[4]}));
+
+const EXACT=new Set(['誕生','GOTO有害論','死去','EWD1000','退職','記念シンポジウム','SOSPでTHEを発表','並行制御の解','NATOソフトウェア工学会議','ARPANET最初の通信','Intel 4004','BASIC','Linux','Alan Kay生まれ','Hoare生まれ','Wirth生まれ','Knuth生まれ','McCarthy生まれ','Ritchie生まれ','Thompson生まれ','Stroustrup生まれ','Naur生まれ','Java','Go','Clojure','JavaScript','Perl']);
+const MT='u:MacTutor伝記|https://mathshistory.st-andrews.ac.uk/Biographies/Dijkstra/';
+const LINKS={
+'Böhm–Jacopiniの定理':['w:Structured_program_theorem'],'Notes on Structured Programming':['e:249','w:Structured_programming'],
+'階層的な逐次プロセス':['e:310','w:Dining_philosophers_problem'],'プログラミング入門の原稿':['e:316'],'傷つく真実の伝え方':['e:498'],
+'計算機科学への脅威':['e:898'],'ヴリッシンゲンの取材':['u:E. W. Dijkstra Archive（インタビューの掲載ページ）|https://www.cs.utexas.edu/~EWD/'],
+'教育の厳しさ':['e:1036'],'Predicate Calculus and Program Semantics':['w:Edsger_W._Dijkstra'],'ソフトウェア工学への回答':['e:1305'],
+'人物像の文献':['u:追悼集 A Commemoration（Apt & Hoare, 2021）|https://www.cs.utexas.edu/~EWD/commemoration/EWD-commemoration-2021.pdf','u:Apt「A Portrait of a Genius」（PDF）|https://www.cwi.nl/~apt/ps/dijkstra.pdf','u:Apt「The Man Who Carried Computer Science on His Shoulders」|https://inference-review.com/article/the-man-who-carried-computer-science-on-his-shoulders','u:CWI「brilliant, colourful and opinionated」|https://www.cwi.nl/about/history/e-w-dijkstra-brilliant-colourful-and-opinionated'],
+'Wirthの段階的詳細化':['w:Stepwise_refinement'],'KnuthのGOTO論文':['w:Structured_programming'],'Mythical Man-Month':['w:The_Mythical_Man-Month'],
+'Backusのチューリング賞講演':['w:John_Backus'],
+'SOSPでTHEを発表':['w:THE_multiprogramming_system'],'並行制御の解':['w:Mutual_exclusion'],'テストの限界':['w:NATO_Software_Engineering_Conferences'],
+'NATOソフトウェア工学会議':['w:NATO_Software_Engineering_Conferences'],'ARPANET最初の通信':['w:ARPANET'],'Intel 4004':['w:Intel_4004'],
+'APL':['w:APL_(programming_language)'],'LISP 1.5':['w:Lisp_(programming_language)'],'BCPL':['w:BCPL'],'B言語':['w:B_(programming_language)'],
+'Forth':['w:Forth_(programming_language)'],'Modula-2':['w:Modula-2'],'Objective-C':['w:Objective-C'],'Erlang':['w:Erlang_(programming_language)'],
+'Coq':['w:Coq'],'Lua':['w:Lua_(programming_language)'],'PHP':['w:PHP'],'Ruby':['w:Ruby_(programming_language)'],'Haskell 98':['w:Haskell'],
+'誕生':[MT,'w:Edsger_W._Dijkstra'],'ケンブリッジの講習':['w:EDSAC'],'オランダ初のプログラマー':['w:Centrum_Wiskunde_%26_Informatica',MT],
+'ライデン大学修了':['w:Leiden_University'],'最短経路アルゴリズム考案':['w:Dijkstra%27s_algorithm'],'結婚':[MT],
+'ALGOL委員会':['w:ALGOL_60'],'最短経路の論文':['w:Dijkstra%27s_algorithm'],'ALGOL 60コンパイラ':['w:ALGOL_60'],
+'アイントホーフェンへ':['w:Eindhoven_University_of_Technology'],'協調する逐次プロセス':['w:Mutual_exclusion','e:123'],
+'食事する哲学者':['w:Dining_philosophers_problem'],'THE OSとセマフォ':['w:THE_multiprogramming_system','w:Semaphore_(programming)'],
+'GOTO有害論':['w:Considered_harmful','e:215'],'チューリング賞':['w:Turing_Award','e:340','u:ACM Turing Awardのページ|https://amturing.acm.org/award_winners/dijkstra_1053701'],'Structured Programming':['w:Structured_programming'],
+'Burroughsのフェロー':['w:Burroughs_Corporation'],'自己安定化':['w:Self-stabilization'],'guarded commands':['w:Guarded_Command_Language'],
+'A Discipline of Programming':['w:A_Discipline_of_Programming'],'コンピュータ・パイオニア賞':['w:Computer_Pioneer_Award'],
+'UTオースティンへ':['w:University_of_Texas_at_Austin'],'EWD1000':['e:1000'],'SIGCSE教育賞':['w:SIGCSE'],'ACM Fellow':['w:Association_for_Computing_Machinery'],
+'退職':['u:UT計算機科学科の追悼文|https://www.cs.utexas.edu/~EWD/obituary.html'],
+'記念シンポジウム':['u:シンポジウムのプログラム（PDF）|https://www.cs.utexas.edu/~EWD/symposiumProgram.pdf'],
+'死去':['u:UT計算機科学科の追悼文|https://www.cs.utexas.edu/~EWD/obituary.html','u:Hoareによる追悼（Physics Today）|https://physicstoday.aip.org/obituaries/edsger-wybe-dijkstra'],
+'Dijkstra賞に改称':['w:Dijkstra_Prize'],
+'FORTRAN':['w:Fortran'],'Lisp':['w:Lisp_(programming_language)'],'COBOL':['w:COBOL'],'ALGOL 60':['w:ALGOL_60'],
+'Lispの論文':['u:McCarthy「Recursive Functions of Symbolic Expressions…」|http://www-formal.stanford.edu/jmc/recursive.html','w:John_McCarthy_(computer_scientist)'],'Simula':['w:Simula'],'BASIC':['w:BASIC'],'PL/I':['w:PL/I'],'ALGOL 68':['w:ALGOL_68'],
+'Unix':['w:Unix'],'Pascal':['w:Pascal_(programming_language)'],'C':['w:C_(programming_language)'],'Smalltalk':['w:Smalltalk'],'Prolog':['w:Prolog'],
+'ML':['w:ML_(programming_language)'],'Scheme':['w:Scheme_(programming_language)'],'Emacs':['w:Emacs'],'Smalltalk-80':['w:Smalltalk'],'Ada':['w:Ada_(programming_language)'],
+'Standard ML':['w:Standard_ML'],'Common Lisp':['w:Common_Lisp'],'GNU Emacs':['w:GNU_Emacs'],'C++':['w:C%2B%2B'],'Perl':['w:Perl'],'Haskell':['w:Haskell'],
+'Python':['w:Python_(programming_language)'],'Linux':['w:Linux'],'Java':['w:Java_(programming_language)'],'JavaScript':['w:JavaScript'],'OCaml':['w:OCaml'],
+'Clojure':['w:Clojure'],'Go':['w:Go_(programming_language)'],'Rust':['w:Rust_(programming_language)'],
+'McCarthy生まれ':['w:John_McCarthy_(computer_scientist)'],'Naur生まれ':['w:Peter_Naur'],'Hoare生まれ':['w:Tony_Hoare'],'Wirth生まれ':['w:Niklaus_Wirth'],
+'Knuth生まれ':['w:Donald_Knuth'],'Alan Kay生まれ':['w:Alan_Kay'],'Ritchie生まれ':['w:Dennis_Ritchie'],'Thompson生まれ':['w:Ken_Thompson'],
+'Stroustrup生まれ':['w:Bjarne_Stroustrup'],'TAOCP第1巻':['w:The_Art_of_Computer_Programming'],'Hoare論理':['w:Hoare_logic'],'CSP':['u:Hoare『Communicating Sequential Processes』（PDF）|http://www.usingcsp.com/cspbook.pdf','w:Communicating_sequential_processes']};
+function lk(s){
+ if(s[0]==='w')return['Wikipedia: '+decodeURIComponent(s.slice(2)).replace(/_/g,' '),'https://en.wikipedia.org/wiki/'+s.slice(2)];
+ if(s[0]==='e'){const n=+s.slice(2);return['EWD'+n+'（原稿）','https://www.cs.utexas.edu/~EWD/transcriptions/EWD'+String(Math.floor(n/100)).padStart(2,'0')+'xx/EWD'+n+'.html']}
+ const a=s.slice(2).split('|');return[a[0],a[1]];
+}
+const Y0=1925,Y1=2012,H=470,AY=H/2,ROWH=26,MAXR=5;
+const COL={D:'var(--d)',S:'var(--s)',P:'var(--p)'};
+const NAME={D:'Dijkstra',S:'言語・ソフトウェア',P:'同時代の人物・業績'};
+const st=document.getElementById('stage'),svg=document.getElementById('svg'),zs=document.getElementById('zs');
+const cv=document.createElement('canvas').getContext('2d');
+let W=st.clientWidth,ppy=10,ox=0,sel=-1,show={D:true,S:true,P:true},placed=[],lastLv=0;
+
+function mn(){return Math.max(W/(Y1-Y0),2)}
+const MX=900;
+function lvOf(){return ppy>=110?4:ppy>=40?3:ppy>=17?2:1}
+function clampOx(){const tot=(Y1-Y0)*ppy;ox=tot<W?(W-tot)/2:Math.min(0,Math.max(W-tot,ox))}
+function wid(s){cv.font='13px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif';return cv.measureText(s).width}
+
+function layout(){
+ const lv=lvOf(),rows={top:[],bot:[]};placed=[];
+ const items=D.filter(o=>show[o.c]&&o.l<=lv).sort((a,b)=>a.l-b.l||a.y-b.y);
+ for(const o of items){
+  const x=(o.y-Y0)*ppy,w=wid(o.t)+14,side=o.c==='D'?'top':'bot',R=rows[side];
+  let r=-1;
+  for(let k=0;k<R.length&&r<0;k++){if(R[k].every(s=>x-6>=s[1]||x+w+6<=s[0]))r=k}
+  if(r<0&&R.length<MAXR){R.push([]);r=R.length-1}
+  if(r>=0)R[r].push([x,x+w]);
+  placed.push({o,x,w,side,r});
+ }
+ lastLv=lv;
+}
+
+function draw(){
+ const lv=lvOf();let g='';
+ let step=50;for(const s of [1,2,5,10,25,50]){if(s*ppy>=64){step=s;break}}
+ for(let y=Math.ceil(Y0/step)*step;y<=Y1;y+=step){
+  const x=(y-Y0)*ppy+ox;if(x<-30||x>W+30)continue;
+  g+=`<line x1="${x}" y1="14" x2="${x}" y2="${H-14}" stroke="var(--line)" stroke-width="1" opacity=".55"/><text class="yr" x="${x+3}" y="${AY+14}">${y}</text>`;
+ }
+ if(ppy>=110){const lab=ppy>=330;for(let y=Math.max(Y0,Math.floor((-ox)/ppy+Y0)-1);y<=Math.min(Y1,Math.ceil((W-ox)/ppy+Y0));y++){for(let m=1;m<12;m++){const x=(y+m/12-Y0)*ppy+ox;if(x<-30||x>W+30)continue;g+=`<line x1="${x}" y1="14" x2="${x}" y2="${H-14}" stroke="var(--line)" stroke-width="1" opacity=".25"/>`;if(lab||m%3===0)g+=`<text class="yr" x="${x+3}" y="${AY+14}">${m+1}月</text>`}}}
+ const bx=y=>(y-Y0)*ppy+ox;
+ g+=`<rect x="${bx(1930.36)}" y="${AY-1.5}" width="${(2002.6-1930.36)*ppy}" height="3" fill="var(--d)" opacity=".35"/>`;
+ g+=`<rect x="${bx(1952)}" y="${AY-4}" width="${(1999.85-1952)*ppy}" height="8" rx="3" fill="var(--d)" opacity=".28"/>`;
+ for(const p of placed){
+  const x=p.x+ox;if(x+p.w<-10||x>W+10)continue;
+  const o=p.o,col=COL[o.c],on=o.i===sel,dir=p.side==='top'?-1:1;
+  if(p.r<0){g+=`<g data-i="${o.i}"><circle cx="${x}" cy="${AY}" r="9" fill="transparent"/><circle cx="${x}" cy="${AY}" r="3" fill="${col}" opacity=".6"/></g>`;continue}
+  const ly=AY+dir*(32+p.r*ROWH);
+  g+=`<g data-i="${o.i}"><line x1="${x}" y1="${AY}" x2="${x}" y2="${ly}" stroke="${col}" stroke-width="1" opacity=".45"/>`
+   +`<rect class="hit" x="${x-5}" y="${ly-12}" width="${p.w+6}" height="24"/>`
+   +`<circle cx="${x}" cy="${AY}" r="${on?6.5:4.5}" fill="${col}" ${on?`stroke="var(--fg)" stroke-width="1.5"`:''}/>`
+   +`<text x="${x+6}" y="${ly}" dominant-baseline="central" ${on?`style="font-weight:500"`:''}>${o.t}</text></g>`;
+ }
+ svg.innerHTML=g;
+ document.getElementById('lv').textContent='詳細 '+lv+' / 4';
+ zs.value=Math.round(100*Math.log(ppy/mn())/Math.log(MX/mn()));
+}
+
+function setZoom(np,ax){
+ const yr=(ax-ox)/ppy+Y0;
+ ppy=Math.min(MX,Math.max(mn(),np));
+ ox=ax-(yr-Y0)*ppy;clampOx();layout();draw();
+}
+function jump(yr,pp){ppy=Math.min(MX,Math.max(mn(),pp));ox=W/2-(yr-Y0)*ppy;clampOx();layout();draw()}
+function select(i){
+ sel=i;const o=D[i];
+ const ls=(LINKS[o.t]||[]).map(lk);
+ if(o.c==='D')ls.push(['E. W. Dijkstra Archive','https://www.cs.utexas.edu/~EWD/']);
+ const lh=ls.length?`<div class="lk">参考: ${ls.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener noreferrer">${l[0]}</a>`).join(' ・ ')}</div>`:'';
+ document.getElementById('detail').innerHTML=
+  `<div class="y"><span class="sw" style="background:${COL[o.c]};width:9px;height:9px"></span> ${NAME[o.c]} ・ ${Math.floor(o.y)}年${EXACT.has(o.t)?(Math.floor((o.y%1)*12+1e-6)+1)+'月':''}</div><div class="t">${o.t}</div><div>${o.d}</div>${lh}`;
+ draw();
+}
+
+const ptr=new Map();let dragMoved=0,downIdx=-1,pinch=0;
+st.addEventListener('pointerdown',e=>{
+ st.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ dragMoved=0;const t=e.target.closest&&e.target.closest('[data-i]');downIdx=t?+t.dataset.i:-1;
+ if(ptr.size===2){const a=[...ptr.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
+});
+st.addEventListener('pointermove',e=>{
+ if(!ptr.has(e.pointerId))return;
+ const p=ptr.get(e.pointerId),dx=e.clientX-p.x;
+ if(ptr.size===2){
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const a=[...ptr.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),r=st.getBoundingClientRect();
+  if(pinch>0)setZoom(ppy*d/pinch,(a[0].x+a[1].x)/2-r.left);
+  pinch=d;dragMoved=99;return;
+ }
+ dragMoved+=Math.abs(dx);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(dragMoved>4){ox+=dx;clampOx();draw()}
+});
+function up(e){
+ const wasOne=ptr.size===1;ptr.delete(e.pointerId);pinch=0;
+ if(wasOne&&dragMoved<=4&&downIdx>=0)select(downIdx);
+}
+st.addEventListener('pointerup',up);st.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);pinch=0});
+st.addEventListener('wheel',e=>{
+ e.preventDefault();const r=st.getBoundingClientRect();
+ if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){ox-=e.deltaX;clampOx();draw()}
+ else setZoom(ppy*Math.exp(-e.deltaY*0.0018),e.clientX-r.left);
+},{passive:false});
+st.addEventListener('keydown',e=>{
+ if(e.key==='+'||e.key==='=')setZoom(ppy*1.3,W/2);
+ else if(e.key==='-')setZoom(ppy/1.3,W/2);
+ else if(e.key==='ArrowLeft'){ox+=60;clampOx();draw()}
+ else if(e.key==='ArrowRight'){ox-=60;clampOx();draw()}
+});
+document.getElementById('zi').onclick=()=>setZoom(ppy*1.5,W/2);
+document.getElementById('zo').onclick=()=>setZoom(ppy/1.5,W/2);
+zs.oninput=()=>setZoom(mn()*Math.pow(MX/mn(),zs.value/100),W/2);
+document.getElementById('j0').onclick=()=>jump(1976,W/60);
+document.getElementById('j1').onclick=()=>jump(1958,60);
+document.getElementById('j2').onclick=()=>jump(1968,60);
+document.getElementById('j3').onclick=()=>jump(1972,90);
+for(const k of ['D','S','P'])document.getElementById('c'+k).onchange=e=>{show[k]=e.target.checked;layout();draw()};
+new ResizeObserver(()=>{const c=(W/2-ox)/ppy+Y0;W=st.clientWidth;jump(c,ppy)}).observe(st);
+
+function start(d){
+ W=st.clientWidth;
+ if(d&&d.ppy){ppy=d.ppy;show=Object.assign(show,d.show||{});sel=d.sel??-1;
+  for(const k of ['D','S','P'])document.getElementById('c'+k).checked=show[k];
+  jump(d.cy,ppy);if(sel>=0)select(sel)}
+ else jump(1976,W/60);
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({ppy,cy:(W/2-ox)/ppy+Y0,show,sel}));
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+</script>
+</body>
+</html>
